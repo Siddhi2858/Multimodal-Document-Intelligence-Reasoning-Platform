@@ -1,8 +1,21 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { askQuestion, ApiError } from "../api/client";
+import { useMemo, useState, useEffect, type FormEvent } from "react";
+import {
+  askQuestion,
+  ApiError,
+  getDocumentLayout,
+  getPageAnnotatedImageUrl,
+} from "../api/client";
 import Button from "../components/ui/Button";
 import SmallCaps from "../components/ui/SmallCaps";
 import type { QuestionResponse, QuestionSource } from "../types/qa";
+import type { DocumentLayoutResponse, PageLayoutData } from "../types/layout";
+
+const LAYOUT_STYLES: Record<string, { label: string; badge: string; color: string; border: string }> = {
+  text_heavy: { label: "Text Heavy", badge: "TXT", color: "text-blue-400 bg-blue-950/60", border: "border-blue-800/60" },
+  table: { label: "Table", badge: "TBL", color: "text-emerald-400 bg-emerald-950/60", border: "border-emerald-800/60" },
+  figure: { label: "Figure", badge: "FIG", color: "text-purple-400 bg-purple-950/60", border: "border-purple-800/60" },
+  mixed: { label: "Mixed", badge: "MIX", color: "text-amber-400 bg-amber-950/60", border: "border-amber-800/60" },
+};
 
 interface WorkspacePageProps {
   onNavigate: (route: string) => void;
@@ -48,6 +61,43 @@ export function WorkspacePage({
   const [activeFolio, setActiveFolio] = useState(1);
   const [activeChunkId, setActiveChunkId] = useState<string | null>(null);
   const [expandedChunks, setExpandedChunks] = useState<Set<string>>(new Set());
+  const [layoutData, setLayoutData] = useState<DocumentLayoutResponse | null>(null);
+  const [rightPanelTab, setRightPanelTab] = useState<"passages" | "layout">("passages");
+
+  useEffect(() => {
+    let isMounted = true;
+    getDocumentLayout(documentId)
+      .then((data) => {
+        if (isMounted) setLayoutData(data);
+      })
+      .catch(() => {
+        // Layout data not yet computed or doc unanalyzed
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [documentId]);
+
+  const pageLayoutMap = useMemo(() => {
+    const map = new Map<number, PageLayoutData>();
+    if (layoutData?.pages) {
+      for (const p of layoutData.pages) {
+        map.set(p.page_number, p);
+      }
+    }
+    return map;
+  }, [layoutData]);
+
+  const layoutCounts = useMemo(() => {
+    const counts = { text_heavy: 0, table: 0, figure: 0, mixed: 0, total: 0 };
+    for (const p of pageLayoutMap.values()) {
+      if (p.page_type in counts) {
+        counts[p.page_type as "text_heavy" | "table" | "figure" | "mixed"]++;
+        counts.total++;
+      }
+    }
+    return counts;
+  }, [pageLayoutMap]);
 
   // A question chosen from the history drawer fills the input box.
   if (initialQuestion !== appliedInitial) {
@@ -190,6 +240,8 @@ export function WorkspacePage({
               {pageNumbers.map((pageNumber) => {
                 const selected = pageNumber === activeFolio;
                 const hasCitation = citationCount.has(pageNumber);
+                const pageLayout = pageLayoutMap.get(pageNumber);
+                const layoutStyle = pageLayout ? LAYOUT_STYLES[pageLayout.page_type] : null;
 
                 return (
                   <button
@@ -197,10 +249,10 @@ export function WorkspacePage({
                     onClick={() => selectPage(pageNumber)}
                     title={
                       hasCitation
-                        ? `Page ${pageNumber} (cited by ${citationCount.get(pageNumber)} question${
+                        ? `Page ${pageNumber} (${layoutStyle?.label ?? "Page"}) · cited by ${citationCount.get(pageNumber)} question${
                             citationCount.get(pageNumber) === 1 ? "" : "s"
-                          })`
-                        : `Page ${pageNumber}`
+                          }`
+                        : `Page ${pageNumber}${layoutStyle ? ` · ${layoutStyle.label}` : ""}`
                     }
                     className={`flex h-8 w-full items-center justify-between rounded-xs border px-1.5 text-left font-mono text-[10px] transition-all cursor-pointer ${
                       selected
@@ -211,7 +263,16 @@ export function WorkspacePage({
                     }`}
                   >
                     <span>p.{String(pageNumber).padStart(2, "0")}</span>
-                    {hasCitation && <span className="h-1.5 w-1.5 rounded-full bg-brass" />}
+                    <div className="flex items-center gap-1">
+                      {layoutStyle && (
+                        <span
+                          className={`rounded px-1 py-0.5 text-[8px] font-sans font-semibold border ${layoutStyle.color} ${layoutStyle.border}`}
+                        >
+                          {layoutStyle.badge}
+                        </span>
+                      )}
+                      {hasCitation && <span className="h-1.5 w-1.5 rounded-full bg-brass shrink-0" />}
+                    </div>
                   </button>
                 );
               })}
@@ -355,45 +416,143 @@ export function WorkspacePage({
             </div>
           </div>
 
-          <aside className="hidden w-[330px] shrink-0 space-y-4 overflow-y-auto border-l border-rule bg-surface p-5 xl:block">
+          <aside className="hidden w-[350px] shrink-0 space-y-4 overflow-y-auto border-l border-rule bg-surface p-4 xl:block">
+            {/* Header with active page info & layout mode switcher */}
             <div className="flex items-center justify-between gap-2 border-b border-rule pb-2.5">
-              <span className="font-mono text-xs font-bold text-brass">
-                PAGE {String(activeFolio).padStart(2, "0")}
-              </span>
-              <span className="font-sans text-xs text-muted/80">Cited Passages</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-xs font-bold text-brass">
+                  PAGE {String(activeFolio).padStart(2, "0")}
+                </span>
+                {(() => {
+                  const pl = pageLayoutMap.get(activeFolio);
+                  const st = pl ? LAYOUT_STYLES[pl.page_type] : null;
+                  return st ? (
+                    <span className={`rounded px-1.5 py-0.5 text-[9px] font-sans font-semibold border ${st.color} ${st.border}`}>
+                      {st.label}
+                    </span>
+                  ) : null;
+                })()}
+              </div>
+
+              <div className="flex rounded border border-rule bg-night text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => setRightPanelTab("passages")}
+                  className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                    rightPanelTab === "passages"
+                      ? "bg-brass text-night font-bold"
+                      : "text-muted hover:text-parchment"
+                  }`}
+                >
+                  Passages
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightPanelTab("layout")}
+                  className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                    rightPanelTab === "layout"
+                      ? "bg-brass text-night font-bold"
+                      : "text-muted hover:text-parchment"
+                  }`}
+                >
+                  Annotated Page
+                </button>
+              </div>
             </div>
 
-            {passagesForActivePage.length === 0 ? (
-              <p className="rounded border border-rule bg-night p-3 text-xs text-muted">
-                No question has retrieved a passage from this page yet. Ask a question, or
-                pick a page marked with a dot.
-              </p>
+            {rightPanelTab === "layout" ? (
+              <div className="space-y-3">
+                {(() => {
+                  const pl = pageLayoutMap.get(activeFolio);
+                  if (pl?.has_annotated_image) {
+                    return (
+                      <div className="space-y-3">
+                        <div className="overflow-hidden rounded border border-rule bg-night shadow-inner">
+                          <img
+                            src={getPageAnnotatedImageUrl(documentId, activeFolio)}
+                            alt={`Annotated Layout for Page ${activeFolio}`}
+                            className="w-full object-contain max-h-[440px] mx-auto"
+                            loading="lazy"
+                          />
+                        </div>
+                        <div className="rounded border border-rule bg-night/80 p-2.5 text-[11px] space-y-1.5 font-sans">
+                          <div className="flex justify-between items-center text-muted">
+                            <span>Detected Regions:</span>
+                            <span className="font-mono font-bold text-parchment">{pl.region_count}</span>
+                          </div>
+                          {pl.area_shares && (
+                            <div className="flex justify-between items-center text-muted">
+                              <span>Page Coverage:</span>
+                              <span className="font-mono font-bold text-parchment">
+                                {(pl.area_shares.page_coverage * 100).toFixed(1)}%
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex justify-between items-center text-muted">
+                            <span>Classification Confidence:</span>
+                            <span className="font-mono font-bold text-brass">
+                              {(pl.confidence * 100).toFixed(0)}%
+                            </span>
+                          </div>
+                          {pl.regions && pl.regions.length > 0 && (
+                            <div className="pt-2 border-t border-rule/50">
+                              <span className="text-[10px] uppercase tracking-wider font-semibold text-muted block mb-1">
+                                Layout Element Types:
+                              </span>
+                              <div className="flex flex-wrap gap-1">
+                                {Array.from(new Set(pl.regions.map((r) => r.label))).map((lbl) => (
+                                  <span
+                                    key={lbl}
+                                    className="rounded bg-surface px-1.5 py-0.5 font-mono text-[9px] text-muted border border-rule/60"
+                                  >
+                                    {lbl}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="rounded border border-rule bg-night p-4 text-center text-xs text-muted space-y-1">
+                      <p className="font-medium text-parchment">No annotated image available</p>
+                      <p className="text-[11px]">Run layout detection during ingestion to inspect bounding boxes and region labels.</p>
+                    </div>
+                  );
+                })()}
+              </div>
             ) : (
               <div className="space-y-3">
-                {passagesForActivePage.map((source) => (
-                  <div
-                    key={source.chunk_id}
-                    className={`rounded border p-3 ${
-                      source.chunk_id === activeChunkId
-                        ? "border-brass bg-brass/10"
-                        : "border-rule bg-night"
-                    }`}
-                  >
-                    <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-brass">
-                      {source.chunk_id} · Match {(source.score * 100).toFixed(0)}%
-                    </div>
-                    <p className="mt-1.5 font-serif text-xs italic leading-relaxed text-parchment/90">
-                      {source.text || source.snippet}
-                    </p>
+                {passagesForActivePage.length === 0 ? (
+                  <p className="rounded border border-rule bg-night p-3 text-xs text-muted">
+                    No question has retrieved a passage from this page yet. Ask a question, or
+                    pick a page marked with a dot.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {passagesForActivePage.map((source) => (
+                      <div
+                        key={source.chunk_id}
+                        className={`rounded border p-3 ${
+                          source.chunk_id === activeChunkId
+                            ? "border-brass bg-brass/10"
+                            : "border-rule bg-night"
+                        }`}
+                      >
+                        <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-brass">
+                          {source.chunk_id} · Match {(source.score * 100).toFixed(0)}%
+                        </div>
+                        <p className="mt-1.5 font-serif text-xs italic leading-relaxed text-parchment/90">
+                          {source.text || source.snippet}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             )}
-
-            <p className="border-t border-rule pt-3 font-sans text-[11px] leading-snug text-muted/70">
-              Page images and exact on-page highlights come later, with page rendering and
-              layout analysis.
-            </p>
           </aside>
         </div>
       ) : (
@@ -415,37 +574,93 @@ export function WorkspacePage({
                   Pages cited:{" "}
                   <strong className="text-verdigris font-mono">{citationCount.size}</strong>
                 </span>
+                {layoutData && (
+                  <span className="rounded bg-surface px-2.5 py-1 border border-rule">
+                    Layout Detection:{" "}
+                    <strong className="text-brass font-mono">
+                      {layoutData.layout_status === "ready" ? "Active (PP-DocLayout-L)" : layoutData.layout_status}
+                    </strong>
+                  </span>
+                )}
               </div>
             </header>
+
+            {/* Layout classification summary breakdown */}
+            {layoutCounts.total > 0 && (
+              <section className="space-y-4 rounded-lg border border-rule bg-surface p-5 sm:p-6">
+                <div className="flex items-center justify-between">
+                  <SmallCaps>Page Layout Breakdown (PP-DocLayout-L)</SmallCaps>
+                  <span className="text-xs text-muted font-mono">{layoutCounts.total} classified pages</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="rounded border border-blue-800/40 bg-blue-950/30 p-3.5 space-y-1">
+                    <span className="text-xs font-semibold text-blue-400">Text Heavy</span>
+                    <div className="font-mono text-2xl font-bold text-parchment">{layoutCounts.text_heavy}</div>
+                    <p className="text-[11px] text-muted">Standard narrative paragraphs</p>
+                  </div>
+                  <div className="rounded border border-emerald-800/40 bg-emerald-950/30 p-3.5 space-y-1">
+                    <span className="text-xs font-semibold text-emerald-400">Table Heavy</span>
+                    <div className="font-mono text-2xl font-bold text-parchment">{layoutCounts.table}</div>
+                    <p className="text-[11px] text-muted">Dominant tabular layouts</p>
+                  </div>
+                  <div className="rounded border border-purple-800/40 bg-purple-950/30 p-3.5 space-y-1">
+                    <span className="text-xs font-semibold text-purple-400">Figure Heavy</span>
+                    <div className="font-mono text-2xl font-bold text-parchment">{layoutCounts.figure}</div>
+                    <p className="text-[11px] text-muted">Diagrams, charts &amp; plots</p>
+                  </div>
+                  <div className="rounded border border-amber-800/40 bg-amber-950/30 p-3.5 space-y-1">
+                    <span className="text-xs font-semibold text-amber-400">Mixed Layout</span>
+                    <div className="font-mono text-2xl font-bold text-parchment">{layoutCounts.mixed}</div>
+                    <p className="text-[11px] text-muted">Multi-modal content blocks</p>
+                  </div>
+                </div>
+              </section>
+            )}
 
             <section className="space-y-4 rounded-lg border border-rule bg-surface p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <SmallCaps>Page Grid — Click Any Page to View</SmallCaps>
                 <span className="text-xs text-muted">
-                  Pages with a dot were cited by at least one answer
+                  Badges indicate PP-DocLayout-L classified page layout; dots indicate citations
                 </span>
               </div>
 
               <div className="grid grid-cols-5 gap-2.5 sm:grid-cols-10">
-                {pageNumbers.map((pageNumber) => (
-                  <button
-                    key={pageNumber}
-                    onClick={() => {
-                      selectPage(pageNumber);
-                      setWorkspaceTab("chat");
-                    }}
-                    className="group flex h-14 flex-col items-center justify-center gap-1 rounded border border-rule bg-night p-1.5 hover:border-brass/80 transition-colors cursor-pointer"
-                  >
-                    <span className="font-mono text-[11px] font-medium text-muted group-hover:text-parchment">
-                      p.{pageNumber}
-                    </span>
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        citationCount.has(pageNumber) ? "bg-brass" : "bg-transparent"
-                      }`}
-                    />
-                  </button>
-                ))}
+                {pageNumbers.map((pageNumber) => {
+                  const pl = pageLayoutMap.get(pageNumber);
+                  const st = pl ? LAYOUT_STYLES[pl.page_type] : null;
+
+                  return (
+                    <button
+                      key={pageNumber}
+                      onClick={() => {
+                        selectPage(pageNumber);
+                        setWorkspaceTab("chat");
+                      }}
+                      className={`group flex h-16 flex-col items-center justify-between rounded border p-1.5 transition-colors cursor-pointer ${
+                        st ? `${st.border} bg-night` : "border-rule bg-night"
+                      } hover:border-brass/80`}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span className="font-mono text-[10px] font-medium text-muted group-hover:text-parchment">
+                          p.{pageNumber}
+                        </span>
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            citationCount.has(pageNumber) ? "bg-brass" : "bg-transparent"
+                          }`}
+                        />
+                      </div>
+                      {st ? (
+                        <span className={`rounded px-1 py-0.2 text-[8px] font-sans font-bold border ${st.color} ${st.border}`}>
+                          {st.badge}
+                        </span>
+                      ) : (
+                        <span className="text-[9px] text-muted/60">—</span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </section>
 

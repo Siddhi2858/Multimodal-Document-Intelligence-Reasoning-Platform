@@ -164,11 +164,13 @@ def get_document_pages(document_id: str):
     Raises 404 if the document does not exist.
     """
     document = find_document(document_id)
+    parsed_path = Path(__file__).resolve().parent.parent / "storage" / "parsed" / f"{document_id}.json"
 
-    if document is None:
+    if document is None and not parsed_path.exists():
         raise HTTPException(
             status_code=404,
             detail=f"Document '{document_id}' not found.",
         )
 
-    return get_pages_for_document(document_id, document.page_count)
+    page_count = document.page_count if document else 0
+    return get_pages_for_document(document_id, page_count)

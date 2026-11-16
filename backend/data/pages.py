@@ -9,12 +9,21 @@ Each page record contains:
   probabilities  – model confidence scores for each class
   used_ocr       – True if optical character recognition was applied
 
-Currently only doc-1 (the 20-page specimen) has detailed page data.
-All other documents return a simplified flat list derived from their
-page count.
+For documents that have been ingested, real layout classifications from
+storage/parsed/<document_id>.json are returned.
+For the specimen document (doc-1), pre-defined historical data is returned.
+All other unparsed documents fall back to generate_pages(page_count).
 """
 
+import json
+import logging
+from pathlib import Path
+
 from models.page import PageRecord, PageProbabilities
+
+logger = logging.getLogger(__name__)
+
+PARSED_DIR = Path(__file__).resolve().parent.parent / "storage" / "parsed"
 
 # ---------------------------------------------------------------------------
 # Detailed page data for doc-1 (matches frontend mockPages.ts)
@@ -127,7 +136,54 @@ def generate_pages(page_count: int) -> list[PageRecord]:
 
 
 def get_pages_for_document(document_id: str, page_count: int) -> list[PageRecord]:
-    """Return detailed or generated page data for a given document."""
+    """
+    Return detailed or generated page data for a given document.
+    Prioritizes real layout analysis results from storage/parsed/<document_id>.json.
+    """
     if document_id == "doc-1":
         return DOC1_PAGES
+
+    parsed_path = PARSED_DIR / f"{document_id}.json"
+    if parsed_path.exists():
+        try:
+            data = json.loads(parsed_path.read_text(encoding="utf-8"))
+            parsed_pages = data.get("pages", [])
+            records: list[PageRecord] = []
+
+            for p in parsed_pages:
+                page_num = p.get("page_number", len(records) + 1)
+                raw_probs = p.get("probabilities")
+                page_type = p.get("page_type")
+                used_ocr = (p.get("source") == "ocr") or bool(p.get("ocr_applied"))
+
+                if raw_probs and page_type:
+                    probs = PageProbabilities(
+                        text_heavy=float(raw_probs.get("text_heavy", 0.70)),
+                        table=float(raw_probs.get("table", 0.10)),
+                        figure=float(raw_probs.get("figure", 0.10)),
+                        mixed=float(raw_probs.get("mixed", 0.10)),
+                    )
+                else:
+                    # Fallback heuristic if not classified
+                    if p.get("figures"):
+                        page_type = "figure"
+                        probs = PageProbabilities(text_heavy=0.2, table=0.1, figure=0.6, mixed=0.1)
+                    else:
+                        page_type = "text_heavy"
+                        probs = PageProbabilities(text_heavy=0.8, table=0.05, figure=0.05, mixed=0.1)
+
+                records.append(
+                    PageRecord(
+                        page_number=page_num,
+                        page_type=page_type,
+                        probabilities=probs,
+                        used_ocr=used_ocr,
+                    )
+                )
+
+            if records:
+                return records
+        except Exception as exc:
+            logger.warning("Could not read parsed pages for %s: %s", document_id, exc)
+
     return generate_pages(page_count)

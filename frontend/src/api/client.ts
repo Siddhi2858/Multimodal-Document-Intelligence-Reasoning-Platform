@@ -10,6 +10,7 @@
 import type { DocumentRecord } from "../types/document";
 import type { PastQuery } from "./../types/history";
 import type { QuestionResponse } from "../types/qa";
+import type { DocumentLayoutResponse, PageLayoutData } from "../types/layout";
 
 const API_BASE: string =
   (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000/api";
@@ -86,4 +87,32 @@ export function askQuestion(documentId: string, question: string): Promise<Quest
 /** GET /api/history — saved questions, newest first. */
 export function getHistory(): Promise<PastQuery[]> {
   return request<PastQuery[]>("/history");
+}
+
+/** GET /api/documents/{id}/layout — full document layout and page classifications. */
+export function getDocumentLayout(documentId: string): Promise<DocumentLayoutResponse> {
+  return request<DocumentLayoutResponse>(`/documents/${encodeURIComponent(documentId)}/layout`);
+}
+
+/** GET /api/documents/{id}/pages/{n}/layout — single page layout and regions. */
+export function getPageLayout(documentId: string, pageNumber: number): Promise<PageLayoutData> {
+  return request<PageLayoutData>(`/documents/${encodeURIComponent(documentId)}/pages/${pageNumber}/layout`);
+}
+
+/** POST /api/documents/{id}/layout/analyze — run layout detection on demand. */
+export function triggerLayoutAnalysis(documentId: string): Promise<{ document_id: string; status: string; message: string }> {
+  return request<{ document_id: string; status: string; message: string }>(
+    `/documents/${encodeURIComponent(documentId)}/layout/analyze`,
+    { method: "POST" }
+  );
+}
+
+/** Get image URL for rendered page. */
+export function getPageImageUrl(documentId: string, pageNumber: number): string {
+  return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pages/${pageNumber}/image`;
+}
+
+/** Get image URL for annotated layout page. */
+export function getPageAnnotatedImageUrl(documentId: string, pageNumber: number): string {
+  return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pages/${pageNumber}/annotated-image`;
 }

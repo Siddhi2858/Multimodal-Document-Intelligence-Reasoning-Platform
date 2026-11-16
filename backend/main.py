@@ -19,7 +19,7 @@ Run with:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import documents, questions, history
+from routers import documents, questions, history, layout
 
 # ---------------------------------------------------------------------------
 # App setup
@@ -60,6 +60,7 @@ app.add_middleware(
 app.include_router(documents.router, prefix="/api")
 app.include_router(questions.router, prefix="/api")
 app.include_router(history.router, prefix="/api")
+app.include_router(layout.router, prefix="/api")
 
 
 # ---------------------------------------------------------------------------
