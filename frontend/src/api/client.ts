@@ -15,6 +15,8 @@ import type { DocumentLayoutResponse, PageLayoutData } from "../types/layout";
 const API_BASE: string =
   (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000/api";
 
+const DEFAULT_TIMEOUT_MS = 35_000; // 35 seconds client timeout
+
 export class ApiError extends Error {
   status: number;
 
@@ -25,17 +27,35 @@ export class ApiError extends Error {
   }
 }
 
-/** Fetch JSON from the backend and turn failures into readable ApiErrors. */
+/** Fetch JSON from the backend with timeout and turn failures into readable ApiErrors. */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+
+  // Link caller signal if provided
+  if (init?.signal) {
+    init.signal.addEventListener("abort", () => controller.abort());
+  }
 
   try {
-    response = await fetch(`${API_BASE}${path}`, init);
-  } catch {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiError(
+        408,
+        "The request timed out. The AI service may be busy — please try again in a moment.",
+      );
+    }
     throw new ApiError(
       0,
       "Cannot reach the backend. Check that the server is running on port 8000.",
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   if (!response.ok) {
@@ -48,6 +68,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       }
     } catch {
       // The error response had no JSON body; keep the status text.
+    }
+
+    // Friendly messages for known server codes
+    if (response.status === 503 && !message.includes("overloaded")) {
+      message = "The AI service is currently unavailable or experiencing high demand. Please try again.";
+    } else if (response.status === 504) {
+      message = "The request timed out while generating the answer. Please try again.";
     }
 
     throw new ApiError(response.status, message);

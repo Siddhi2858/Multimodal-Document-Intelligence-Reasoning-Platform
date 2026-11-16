@@ -317,8 +317,18 @@ export function WorkspacePage({
 
                       <div className="space-y-3.5 sm:pl-7">
                         {qa.error ? (
-                          <div className="rounded-lg border border-ember/40 bg-ember/10 p-4 text-sm text-ember">
-                            {qa.error}
+                          <div className="space-y-2 rounded-lg border border-ember/40 bg-ember/10 p-4 text-sm text-ember">
+                            <div className="flex items-start justify-between gap-3">
+                              <span>{qa.error}</span>
+                              <button
+                                type="button"
+                                onClick={() => setQueryInput(qa.question)}
+                                className="shrink-0 text-xs font-semibold text-brass hover:underline cursor-pointer"
+                                title="Load this question back into the input box to try again"
+                              >
+                                Retry question ↺
+                              </button>
+                            </div>
                           </div>
                         ) : qa.response && !qa.response.found ? (
                           <div className="space-y-2 rounded-lg border border-rule bg-surface/80 p-4">
@@ -406,7 +416,7 @@ export function WorkspacePage({
                   variant="primary"
                   disabled={isQuerying || !queryInput.trim()}
                 >
-                  Ask Question
+                  {isQuerying ? "Answering…" : "Ask Question"}
                 </Button>
               </form>
               <p className="mx-auto mt-2 max-w-reading text-center font-sans text-xs text-muted/70">

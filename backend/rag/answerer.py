@@ -4,15 +4,13 @@ rag/answerer.py
 Step 7 of Phase 3: generate an answer from retrieved chunks using an LLM.
 
 Flow:
-    question + retrieved chunks  ->  prompt  ->  Claude  ->  answer
+    question + retrieved chunks  ->  prompt  ->  Gemini  ->  answer
 
 The model is told to use ONLY the provided sources. If the sources do
 not contain the answer, it must reply NOT_FOUND, and we return found=False.
-
-Setup: put your key in backend/.env as
-    ANTHROPIC_API_KEY=sk-ant-...
 """
 
+import logging
 import os
 import time
 
@@ -23,10 +21,13 @@ from google.genai import types
 
 load_dotenv()
 
-MODEL = "gemini-3.8-flash"
+logger = logging.getLogger(__name__)
+
+# Configurable model via environment; default to verified fast and stable flash-lite model
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 MAX_TOKENS = 1000
 MIN_RETRIEVAL_SCORE = 0.20
-RETRY_WAITS_SECONDS = (2, 5)   # waits before retry 1 and 2 on a temporary Gemini error   # below this, skip the LLM: nothing relevant was found
+REQUEST_TIMEOUT_MS = 15_000  # 15 seconds in milliseconds
 
 SYSTEM_PROMPT = """You answer questions about a document using ONLY the numbered sources provided.
 
@@ -40,31 +41,29 @@ _client: genai.Client | None = None
 
 
 def _get_client() -> genai.Client:
+    """Initialize the Gemini client once with explicit timeout and retry policy."""
     global _client
     if _client is None:
-        if not os.getenv("GEMINI_API_KEY"):
-            raise RuntimeError("GEMINI_API_KEY not found. Create backend/.env containing:\nGEMINI_API_KEY=your-key")
-        _client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError(
+                "GEMINI_API_KEY not found. Create backend/.env containing:\nGEMINI_API_KEY=your-key"
+            )
+        _client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=REQUEST_TIMEOUT_MS,
+                retry_options=types.HttpRetryOptions(
+                    attempts=2,  # 1 initial try + 1 retry max (prevents compounding latency)
+                    initial_delay=0.5,
+                    max_delay=3.0,
+                    exp_base=2.0,
+                    jitter=0.5,
+                    http_status_codes=[429, 503],  # only retry transient rate-limits and 503
+                ),
+            ),
+        )
     return _client
-
-
-def _is_temporary(error: Exception) -> bool:
-    """503 'high demand' and 429 'too many requests' usually pass within seconds."""
-    if isinstance(error, errors.ServerError):
-        return True
-    return isinstance(error, errors.ClientError) and getattr(error, "code", None) == 429
-
-
-def _generate_with_retry(**kwargs):
-    """Call Gemini, retrying a couple of times if it is temporarily overloaded."""
-    for wait in RETRY_WAITS_SECONDS:
-        try:
-            return _get_client().models.generate_content(**kwargs)
-        except Exception as error:
-            if not _is_temporary(error):
-                raise
-            time.sleep(wait)
-    return _get_client().models.generate_content(**kwargs)  # last attempt: errors propagate
 
 
 def build_context(chunks: list[dict]) -> str:
@@ -78,6 +77,8 @@ def build_context(chunks: list[dict]) -> str:
 
 def answer_question(question: str, chunks: list[dict]) -> dict:
     """
+    Generate an answer using Gemini from retrieved chunks.
+
     Returns:
         {"found": bool, "answer": str, "sources": chunks_used}
     """
@@ -85,18 +86,63 @@ def answer_question(question: str, chunks: list[dict]) -> dict:
     if not chunks or max(c["score"] for c in chunks) < MIN_RETRIEVAL_SCORE:
         return {"found": False, "answer": "", "sources": []}
 
-    user_message = f"Sources:\n\n{build_context(chunks)}\n\nQuestion: {question}"
+    t0_ctx = time.perf_counter()
+    context = build_context(chunks)
+    user_message = f"Sources:\n\n{context}\n\nQuestion: {question}"
+    t_ctx_ms = (time.perf_counter() - t0_ctx) * 1000
 
-    response = _generate_with_retry(
-        model=MODEL,
-        contents=user_message,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            temperature=0,
-            max_output_tokens=MAX_TOKENS,
-        ),
-    )
+    model_name = os.getenv("GEMINI_MODEL", MODEL)
+    client = _get_client()
+
+    t0_llm = time.perf_counter()
+    try:
+        response = client.models.generate_content(
+            model=model_name,
+            contents=user_message,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0,
+                max_output_tokens=MAX_TOKENS,
+            ),
+        )
+    except errors.ServerError as err:
+        logger.error("Gemini server error (%s): %s", getattr(err, "code", 500), err)
+        if getattr(err, "code", None) == 503:
+            raise RuntimeError(
+                f"The AI model '{model_name}' is temporarily unavailable or overloaded. Please try again shortly."
+            ) from err
+        raise RuntimeError(f"Gemini service error: {err}") from err
+    except errors.ClientError as err:
+        logger.error("Gemini client error (%s): %s", getattr(err, "code", 400), err)
+        if getattr(err, "code", None) == 429:
+            raise RuntimeError(
+                "Gemini API rate limit exceeded. Please wait a moment and try again."
+            ) from err
+        if getattr(err, "code", None) == 404:
+            raise RuntimeError(
+                f"Configured model '{model_name}' was not found or is deprecated. Set GEMINI_MODEL to a valid model."
+            ) from err
+        raise RuntimeError(f"Gemini API request error: {err}") from err
+    except Exception as err:
+        err_msg = str(err)
+        if "timed out" in err_msg.lower() or "timeout" in err_msg.lower():
+            raise RuntimeError(
+                f"Gemini request timed out after {REQUEST_TIMEOUT_MS // 1000} seconds."
+            ) from err
+        logger.error("Unexpected error in Gemini answer generation: %s", err)
+        raise
+
+    t_llm_ms = (time.perf_counter() - t0_llm) * 1000
+
     text = (response.text or "").strip()
+    logger.info(
+        "Gemini QA timing: context=%.2fms, LLM=%.2fms, output_len=%d chars (model=%s)",
+        t_ctx_ms,
+        t_llm_ms,
+        len(text),
+        model_name,
+    )
+
     if not text:
         raise RuntimeError("Gemini returned an empty response (blocked or out of tokens).")
 
