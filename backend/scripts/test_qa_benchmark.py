@@ -1,5 +1,5 @@
 """
-End-to-end benchmark test for optimized QA pipeline.
+End-to-end benchmark test for optimized QA pipeline with full regression suite.
 """
 import os
 import sys
@@ -15,119 +15,121 @@ load_dotenv(backend_dir / ".env")
 from data.catalogue import find_document, get_all_documents
 from retrieval.embedder import embed_query
 from retrieval.vector_store import count_chunks, search
-from rag.answerer import answer_question, MODEL
+from rag.answerer import answer_question, MODEL, MIN_RETRIEVAL_SCORE
 
-print("=" * 70)
-print("QA PIPELINE BENCHMARK & CITATION VERIFICATION")
-print("=" * 70)
-
-# Check documents in catalogue
-docs = get_all_documents()
-print(f"Total documents in catalogue: {len(docs)}")
-ready_docs = [d for d in docs if d.processing_status == "ready"]
-print(f"Ready documents: {[d.document_id for d in ready_docs]}")
+print("=" * 80)
+print("QA PIPELINE ACCURACY, RETRIEVAL & REGRESSION VERIFICATION")
+print(f"Model: {MODEL} | Retrieval Threshold: {MIN_RETRIEVAL_SCORE} | Top-K: 8")
+print("=" * 80)
 
 target_doc_id = "upload-research-paper"
 doc = find_document(target_doc_id)
 if not doc:
-    print(f"WARNING: '{target_doc_id}' not found, using first ready doc: {ready_docs[0].document_id}")
-    target_doc_id = ready_docs[0].document_id
-    doc = ready_docs[0]
+    print(f"Error: {target_doc_id} not found.")
+    sys.exit(1)
 
-print(f"\nBenchmarking on document: '{target_doc_id}' ({doc.title}, {doc.page_count} pages)")
-chunks_count = count_chunks(target_doc_id)
-print(f"Total indexed chunks in Qdrant: {chunks_count}")
+print(f"Testing on Document: '{target_doc_id}' ({doc.title}, {doc.page_count} pages)")
+print(f"Indexed Chunks: {count_chunks(target_doc_id)}")
 
-# Warm up embedder model
+# Warm up embedder
 t0 = time.perf_counter()
 embed_query("warmup")
-t_warm = (time.perf_counter() - t0) * 1000
-print(f"Embedder warmup time: {t_warm:.1f}ms (SentenceTransformer is now in memory)")
+print(f"SentenceTransformer warmup: {(time.perf_counter() - t0) * 1000:.1f}ms")
 
-test_questions = [
+target_questions = [
     "What is the accuracy of the Random Forest classifier?",
-    "Which features were used by the model?",
-    "What is the purpose of the proposed system?",
+    "Which seven features were used?",
     "What methodology was used in the research?",
+    "What dataset was used?",
+    "What is the purpose of the proposed system?",
+    "Which technologies were used to implement the system?",
+    "What happens when a school receives a low quality score?",
+    "What are the limitations of the proposed system?",
 ]
 
-print("\n" + "=" * 70)
-print(f"RUNNING LIVE QA BENCHMARK (Model: {MODEL})")
-print("=" * 70)
+unrelated_questions = [
+    "How do you make strawberry ice cream?",
+    "What is the capital of France?",
+    "Who won the 1994 FIFA World Cup?",
+]
+
+print("\n" + "=" * 80)
+print("PART 1: 8 TARGET DOCUMENT QUESTIONS")
+print("=" * 80)
 
 results = []
 
-for idx, q in enumerate(test_questions, 1):
-    print(f"\n[Test {idx}] Question: {q}")
+for idx, q in enumerate(target_questions, 1):
     t_start = time.perf_counter()
 
-    # Stage 1: Embedding
     t0 = time.perf_counter()
     q_vec = embed_query(q)
     t_embed = (time.perf_counter() - t0) * 1000
 
-    # Stage 2: Qdrant retrieval
     t0 = time.perf_counter()
-    chunks = search(q_vec, document_id=target_doc_id, top_k=5)
+    chunks = search(q_vec, document_id=target_doc_id, top_k=8)
     t_search = (time.perf_counter() - t0) * 1000
 
-    # Stage 3: LLM generation
     t0 = time.perf_counter()
     ans = answer_question(q, chunks)
     t_llm = (time.perf_counter() - t0) * 1000
 
     t_total = (time.perf_counter() - t_start) * 1000
+    max_score = chunks[0]["score"] if chunks else 0.0
 
-    print(f"  Stage Timings:")
-    print(f"    - Embedding:        {t_embed:6.2f} ms")
-    print(f"    - Qdrant Search:    {t_search:6.2f} ms ({len(chunks)} chunks, best score: {chunks[0]['score'] if chunks else 0})")
-    print(f"    - Gemini LLM:       {t_llm:6.2f} ms")
-    print(f"    - Total Stage Time: {t_total:6.2f} ms  ({t_total/1000:.2f}s)")
-    print(f"  Result:")
-    print(f"    - Found: {ans['found']}")
-    print(f"    - Answer: {ans['answer'][:200]}..." if len(ans['answer']) > 200 else f"    - Answer: {ans['answer']}")
-    cited_pages = sorted({c['page_number'] for c in ans['sources']})
-    print(f"    - Source Pages: {cited_pages}")
+    print(f"\n[Q{idx}] {q}")
+    print(f"  Retrieval: max_score={max_score:.4f} ({len(chunks)} chunks, pages: {[c['page_number'] for c in chunks]})")
+    print(f"  Timings: Embed={t_embed:.1f}ms | Search={t_search:.1f}ms | LLM={t_llm:.1f}ms | Total={t_total:.1f}ms ({t_total/1000:.2f}s)")
+    print(f"  Found: {ans['found']}")
+    if ans["found"]:
+        ans_preview = ans['answer'].replace('\n', ' ')
+        print(f"  Answer: {ans_preview[:220]}...")
+        cited = sorted({s['page_number'] for s in ans['sources']})
+        print(f"  Cited Pages: {cited}")
+    else:
+        print("  Answer: [NOT_FOUND returned - grounded rejection]")
 
     results.append({
         "question": q,
+        "max_score": max_score,
         "t_embed": t_embed,
         "t_search": t_search,
         "t_llm": t_llm,
         "t_total": t_total,
         "found": ans["found"],
-        "answer": ans["answer"],
-        "sources": cited_pages,
     })
 
-print("\n" + "=" * 70)
-print("BENCHMARK SUMMARY TABLE")
-print("=" * 70)
-print(f"{'Question':<45} | {'Embed':>7} | {'Qdrant':>7} | {'Gemini':>8} | {'Total':>8}")
-print("-" * 85)
-for r in results:
+print("\n" + "=" * 80)
+print("PART 2: OUT-OF-DOCUMENT QUESTIONS (Hallucination Prevention)")
+print("=" * 80)
+
+unrelated_results = []
+for idx, q in enumerate(unrelated_questions, 1):
+    t_start = time.perf_counter()
+    q_vec = embed_query(q)
+    chunks = search(q_vec, document_id=target_doc_id, top_k=8)
+    ans = answer_question(q, chunks)
+    t_total = (time.perf_counter() - t_start) * 1000
+    max_score = chunks[0]["score"] if chunks else 0.0
+
+    print(f"\n[U{idx}] {q}")
+    print(f"  Max retrieval score: {max_score:.4f} (Threshold: {MIN_RETRIEVAL_SCORE})")
+    print(f"  Found: {ans['found']} | Total time: {t_total:.1f}ms")
+    print(f"  Answer: {ans['answer']!r}")
+    assert ans["found"] is False, f"Expected found=False for out-of-domain question '{q}'"
+    unrelated_results.append((q, max_score, t_total))
+
+print("\nAll unrelated questions correctly rejected with found=False!")
+
+print("\n" + "=" * 80)
+print("SUMMARY TABLE: TARGET QUESTIONS")
+print("=" * 80)
+print(f"{'#':<3} | {'Question':<45} | {'Score':>6} | {'Found':>5} | {'Total Time':>10}")
+print("-" * 80)
+for idx, r in enumerate(results, 1):
     q_short = r["question"][:42] + "..." if len(r["question"]) > 45 else r["question"]
-    print(f"{q_short:<45} | {r['t_embed']:6.1f}ms | {r['t_search']:6.1f}ms | {r['t_llm']:7.1f}ms | {r['t_total']:7.1f}ms")
+    print(f"Q{idx:<2} | {q_short:<45} | {r['max_score']:6.4f} | {str(r['found']):>5} | {r['t_total']:8.1f}ms")
 
-avg_embed = sum(r["t_embed"] for r in results) / len(results)
-avg_search = sum(r["t_search"] for r in results) / len(results)
-avg_llm = sum(r["t_llm"] for r in results) / len(results)
 avg_total = sum(r["t_total"] for r in results) / len(results)
-
-print("-" * 85)
-print(f"{'AVERAGE':<45} | {avg_embed:6.1f}ms | {avg_search:6.1f}ms | {avg_llm:7.1f}ms | {avg_total:7.1f}ms")
-print(f"Average Total Latency: {avg_total/1000:.2f} seconds (Down from ~195-300 seconds!)")
-
-# Test Not Found handling
-print("\n" + "=" * 70)
-print("TEST: Out-of-domain question (NOT_FOUND verification)")
-print("=" * 70)
-unrelated_q = "What is the recipe for a chocolate cheesecake with strawberries?"
-q_vec = embed_query(unrelated_q)
-chunks = search(q_vec, document_id=target_doc_id, top_k=5)
-ans_nf = answer_question(unrelated_q, chunks)
-print(f"Question: {unrelated_q}")
-print(f"Found: {ans_nf['found']}")
-print(f"Answer: {ans_nf['answer']!r}")
-assert ans_nf["found"] is False, "Expected found=False for out-of-domain question"
-print("PASS: System correctly returned found=False when sources do not contain answer.")
+print("-" * 80)
+print(f"Average Total Latency: {avg_total:.1f}ms ({avg_total/1000:.2f}s)")

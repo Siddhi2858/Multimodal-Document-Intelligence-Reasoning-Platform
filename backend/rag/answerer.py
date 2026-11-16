@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 # Configurable model via environment; default to verified fast and stable flash-lite model
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 MAX_TOKENS = 1000
-MIN_RETRIEVAL_SCORE = 0.20
+MIN_RETRIEVAL_SCORE = 0.16  # Tuned based on all-MiniLM-L6-v2 cosine similarity (unrelated: <0.14, valid: >=0.199)
 REQUEST_TIMEOUT_MS = 15_000  # 15 seconds in milliseconds
 
 SYSTEM_PROMPT = """You answer questions about a document using ONLY the numbered sources provided.

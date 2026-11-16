@@ -23,7 +23,7 @@ from retrieval.vector_store import count_chunks, search
 
 logger = logging.getLogger(__name__)
 
-TOP_K = 5
+TOP_K = 8
 SNIPPET_CHARS = 250
 
 
