@@ -24,9 +24,10 @@ from qdrant_client.models import (
     PointStruct,
     VectorParams,
 )
+from retrieval.embedder import EMBEDDING_DIM, MODEL_NAME
 
-COLLECTION_NAME = "document_chunks"
-EMBEDDING_DIM = 384  # must match all-MiniLM-L6-v2
+_clean_model = MODEL_NAME.replace("/", "_").replace("-", "_").replace(".", "_")
+COLLECTION_NAME = f"document_chunks_{_clean_model}"
 STORAGE_PATH = Path(__file__).resolve().parent.parent / "storage" / "qdrant"
 
 _client: QdrantClient | None = None
@@ -109,6 +110,30 @@ def search(
     return [{**point.payload, "score": round(point.score, 4)} for point in response.points]
 
 
+def get_document_chunks(document_id: str) -> list[dict]:
+    """Retrieve all stored chunks for a document from Qdrant."""
+    flt = Filter(must=[FieldCondition(key="document_id", match=MatchValue(value=document_id))])
+    all_chunks: list[dict] = []
+    offset = None
+    client = get_client()
+    while True:
+        points, next_offset = client.scroll(
+            collection_name=COLLECTION_NAME,
+            scroll_filter=flt,
+            limit=100,
+            offset=offset,
+            with_payload=True,
+            with_vectors=False,
+        )
+        for pt in points:
+            if pt.payload:
+                all_chunks.append(pt.payload)
+        if next_offset is None:
+            break
+        offset = next_offset
+    return all_chunks
+
+
 def delete_document(document_id: str) -> None:
     """Remove every chunk belonging to a document."""
     get_client().delete(
@@ -117,6 +142,11 @@ def delete_document(document_id: str) -> None:
             must=[FieldCondition(key="document_id", match=MatchValue(value=document_id))]
         ),
     )
+    try:
+        from retrieval.hybrid import invalidate_bm25_cache
+        invalidate_bm25_cache(document_id)
+    except ImportError:
+        pass
 
 
 def count_chunks(document_id: str | None = None) -> int:

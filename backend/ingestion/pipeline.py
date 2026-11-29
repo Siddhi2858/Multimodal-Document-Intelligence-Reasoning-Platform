@@ -200,8 +200,8 @@ def ingest_pdf(
             )
         raise ValueError("No text could be found in this PDF.")
 
-    # Step 3: Embed chunks
-    vectors = embed([c["text"] for c in chunks])
+    # Step 3: Embed chunks (using index_text which includes title/section context if enabled)
+    vectors = embed([c.get("index_text", c["text"]) for c in chunks])
 
     # Step 4: Index into Qdrant
     delete_document(document_id)  # avoid stale chunks from an older upload

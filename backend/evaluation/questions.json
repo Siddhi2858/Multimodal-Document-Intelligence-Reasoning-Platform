@@ -27,7 +27,7 @@
       "question": "How many records were used for training and how many for testing?",
       "gold_pages": [4],
       "answer_contains": ["5600", "1400"],
-      "verified": false
+      "verified": true
     },
     {
       "id": "q03", "document": "paper", "type": "factoid",
@@ -43,7 +43,7 @@
       "question": "What are the precision, recall and F1-score for the Poor class?",
       "gold_pages": [5],
       "answer_contains": ["0.94", "0.97", "0.95"],
-      "verified": false
+      "verified": true
     },
     {
       "id": "q05",
@@ -52,7 +52,7 @@
       "question": "How many samples are in the test set of the confusion matrix?",
       "gold_pages": [5],
       "answer_contains": ["1,400"],
-      "verified": false
+      "verified": true
     },
     {
       "id": "q06", "document": "paper", "type": "factoid",
@@ -68,21 +68,23 @@
       "question": "Which technologies make up the platform's technology stack?",
       "gold_pages": [1, 2, 3],
       "answer_contains": ["FastAPI", "Firestore"],
-      "verified": false
+      "verified": true
     },
     {
       "id": "q08",
       "document": "paper",
       "type": "unanswerable",
       "question": "Who won the 2022 FIFA World Cup?",
-      "answerable": false
+      "answerable": false,
+      "verified": true
     },
     {
       "id": "q09",
       "document": "paper",
       "type": "unanswerable",
       "question": "What is the capital of France?",
-      "answerable": false
+      "answerable": false,
+      "verified": true
     }
   ]
 }

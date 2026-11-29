@@ -12,8 +12,9 @@ Model: all-MiniLM-L6-v2  ->  384-dimensional vectors, small and fast.
 
 from sentence_transformers import SentenceTransformer
 
-MODEL_NAME = "all-MiniLM-L6-v2"
-EMBEDDING_DIM = 384
+MODEL_NAME = "BAAI/bge-base-en-v1.5"
+EMBEDDING_DIM = 768
+QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 
 _model: SentenceTransformer | None = None
 
@@ -28,10 +29,11 @@ def get_model() -> SentenceTransformer:
 
 def embed(texts: list[str], batch_size: int = 32) -> list[list[float]]:
     """
-    Embed a list of texts. Returns one vector (list of 384 floats) per text.
+    Embed a list of texts. Returns one vector (list of 768 floats) per text.
 
     Vectors are normalised to length 1, so cosine similarity
     is just a dot product.
+    Chunks are embedded as-is without any query instruction prefix.
     """
     if not texts:
         return []
@@ -46,8 +48,12 @@ def embed(texts: list[str], batch_size: int = 32) -> list[list[float]]:
 
 
 def embed_query(question: str) -> list[float]:
-    """Embed a single question."""
-    return embed([question])[0]
+    """
+    Embed a single question using the documented BGE query instruction prefix.
+    Prefix is applied only to the question, never to document chunks.
+    """
+    text = f"{QUERY_INSTRUCTION}{question}" if QUERY_INSTRUCTION else question
+    return embed([text])[0]
 
 
 def cosine_similarity(a: list[float], b: list[float]) -> float:

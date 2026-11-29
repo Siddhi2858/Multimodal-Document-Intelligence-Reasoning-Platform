@@ -80,6 +80,8 @@ def _build_doc1_pages() -> list[PageRecord]:
                 page_type=page_type,
                 probabilities=probs,
                 used_ocr=used_ocr,
+                width=612.0,
+                height=792.0,
             )
         )
 
@@ -129,6 +131,8 @@ def generate_pages(page_count: int) -> list[PageRecord]:
                 page_type=page_type,
                 probabilities=probs,
                 used_ocr=(num >= page_count - 2),
+                width=612.0,
+                height=792.0,
             )
         )
 
@@ -178,6 +182,8 @@ def get_pages_for_document(document_id: str, page_count: int) -> list[PageRecord
                         page_type=page_type,
                         probabilities=probs,
                         used_ocr=used_ocr,
+                        width=float(p.get("width") or 612.0),
+                        height=float(p.get("height") or 792.0),
                     )
                 )
 

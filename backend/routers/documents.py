@@ -174,3 +174,129 @@ def get_document_pages(document_id: str):
 
     page_count = document.page_count if document else 0
     return get_pages_for_document(document_id, page_count)
+
+
+# ---------------------------------------------------------------------------
+# Page image endpoint (cached PNG via PyMuPDF, zoom support)
+# ---------------------------------------------------------------------------
+
+@router.get("/documents/{document_id}/pages/{page_number}/image")
+def get_page_image(document_id: str, page_number: int, zoom: float = 2.0):
+    """Return a PNG render of one PDF page, cached to storage/page_images/."""
+    import json
+    import pymupdf
+    from fastapi.responses import FileResponse
+
+    zoom_clamped = max(1.0, min(4.0, float(zoom)))
+    parsed_path = Path(__file__).resolve().parent.parent / "storage" / "parsed" / f"{document_id}.json"
+    document = find_document(document_id)
+    if document is None and not parsed_path.exists():
+        raise HTTPException(status_code=404, detail=f"Document '{document_id}' not found.")
+
+    uploads_dir = Path(__file__).resolve().parent.parent / "storage" / "uploads"
+
+    pdf_candidates: list[Path] = list(uploads_dir.glob(f"{document_id}.pdf"))
+    if not pdf_candidates and parsed_path.exists():
+        try:
+            data = json.loads(parsed_path.read_text(encoding="utf-8"))
+            fname = data.get("filename", "")
+            if fname:
+                pdf_candidates = [uploads_dir / fname]
+        except Exception:
+            pass
+    if not pdf_candidates:
+        pdf_candidates = list(uploads_dir.glob(f"*{document_id}*.pdf"))
+
+    pdf_path = next((p for p in pdf_candidates if p.exists()), None)
+    if not pdf_path:
+        raise HTTPException(status_code=404, detail="PDF file not found in uploads.")
+
+    cache_dir = Path(__file__).resolve().parent.parent / "storage" / "page_images" / document_id
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    zoom_tag = f"_z{int(zoom_clamped)}" if zoom_clamped != 2.0 else ""
+    cache_file = cache_dir / f"page_{page_number}{zoom_tag}.png"
+
+    if not cache_file.exists():
+        doc = pymupdf.open(str(pdf_path))
+        try:
+            if page_number < 1 or page_number > len(doc):
+                raise HTTPException(status_code=404, detail=f"Page {page_number} out of range.")
+            page = doc[page_number - 1]
+            mat = pymupdf.Matrix(zoom_clamped, zoom_clamped)
+            pix = page.get_pixmap(matrix=mat)
+            pix.save(str(cache_file))
+        finally:
+            doc.close()
+
+    return FileResponse(str(cache_file), media_type="image/png")
+
+
+# ---------------------------------------------------------------------------
+# Page Layout endpoint (read directly from parsed JSON)
+# ---------------------------------------------------------------------------
+
+@router.get("/documents/{document_id}/pages/{page_number}/layout")
+def get_page_layout_raw(document_id: str, page_number: int):
+    """Return page layout blocks and figures from storage/parsed/<id>.json."""
+    import json
+    parsed_path = Path(__file__).resolve().parent.parent / "storage" / "parsed" / f"{document_id}.json"
+    if not parsed_path.exists():
+        raise HTTPException(status_code=404, detail=f"Document '{document_id}' not found.")
+
+    try:
+        data = json.loads(parsed_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read parsed document: {e}")
+
+    pages = data.get("pages", [])
+    matched_page = next((p for p in pages if p.get("page_number") == page_number), None)
+    if not matched_page:
+        raise HTTPException(status_code=404, detail=f"Page {page_number} not found in document.")
+
+    return {
+        "width": float(matched_page.get("width") or 612.0),
+        "height": float(matched_page.get("height") or 792.0),
+        "blocks": [
+            {
+                "bbox": [round(float(v), 1) for v in b.get("bbox", [])],
+                "text": b.get("text", "")
+            }
+            for b in matched_page.get("blocks", []) if b.get("bbox")
+        ],
+        "figures": [
+            {
+                "bbox": [round(float(v), 1) for v in f.get("bbox", [])],
+                "text": f.get("text", "")
+            }
+            for f in matched_page.get("figures", []) if f.get("bbox")
+        ]
+    }
+
+
+
+# ---------------------------------------------------------------------------
+# Executive Briefing endpoint (cached JSON)
+# ---------------------------------------------------------------------------
+
+@router.get("/documents/{document_id}/briefing")
+def get_document_briefing(document_id: str, refresh: bool = False):
+    """Return executive briefing JSON for a document (cached to storage/briefings/)."""
+    import json
+    from rag.briefing import generate_briefing
+
+    parsed_path = Path(__file__).resolve().parent.parent / "storage" / "parsed" / f"{document_id}.json"
+    document = find_document(document_id)
+    if document is None and not parsed_path.exists():
+        raise HTTPException(status_code=404, detail=f"Document '{document_id}' not found.")
+
+    if not parsed_path.exists():
+        raise HTTPException(status_code=404, detail=f"Parsed content for '{document_id}' not found.")
+
+    try:
+        data = json.loads(parsed_path.read_text(encoding="utf-8"))
+        pages = data.get("pages", [])
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read parsed document: {e}")
+
+    briefing = generate_briefing(document_id, pages, refresh=refresh)
+    return briefing

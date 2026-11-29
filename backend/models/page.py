@@ -19,3 +19,5 @@ class PageRecord(BaseModel):
     page_type: str          # "text_heavy" | "table" | "figure" | "mixed"
     probabilities: PageProbabilities
     used_ocr: bool
+    width: float | None = None
+    height: float | None = None

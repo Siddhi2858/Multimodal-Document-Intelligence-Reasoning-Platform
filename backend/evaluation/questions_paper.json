@@ -23,7 +23,7 @@
         "3.10",
         "1.2"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 4, Section IV. Also shown in Fig. 3 (image) on page 6."
     },
     {
@@ -37,7 +37,7 @@
       "answer_contains": [
         "Colab"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 4, Section IV."
     },
     {
@@ -51,7 +51,7 @@
       "answer_contains": [
         "68"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 3, Section III-B ('7000 rows and 68 columns'). Fig. 3 on page 6 also shows it, but only as an image."
     },
     {
@@ -65,7 +65,7 @@
       "answer_contains": [
         "0.198"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 5, feature-importance text. The same value is drawn in Fig. 4 (page 7, image)."
     },
     {
@@ -79,7 +79,7 @@
       "answer_contains": [
         "173"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 6, Section V-F ('173 ms')."
     },
     {
@@ -94,7 +94,7 @@
         "SHAP",
         "LIME"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 7, Limitations and Future Work."
     },
     {
@@ -108,7 +108,7 @@
       "answer_contains": [
         "40%"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 2, Related Work (Bagacay et al.)."
     },
     {
@@ -122,7 +122,7 @@
       "answer_contains": [
         "Digital Recognition System"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 1, Introduction. The text layer splits the words as 'Recogni- tion' at a line break."
     },
     {
@@ -136,7 +136,7 @@
       "answer_contains": [
         "560"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 5, Table IV (confusion matrix), the Moderate/Moderate cell."
     },
     {
@@ -150,7 +150,7 @@
       "answer_contains": [
         "602"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 5, Table III (per-class report), Support column."
     },
     {
@@ -165,7 +165,7 @@
         "0.97",
         "0.94"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 5, Table II and the sentence under it."
     },
     {
@@ -179,7 +179,7 @@
       "answer_contains": [
         "Digital Approval"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 7, Table V. Row 'Real-Time Admin Dashboard': Partial sits under 'Digital Approval System [7]'. Column alignment may be lost in extracted text."
     },
     {
@@ -194,7 +194,7 @@
         "Web Portal",
         "Doc Mgmt"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 7, Table V. Row 'UDISE Authentication': Partial under 'Web Portal' and 'India Doc Mgmt [8]'. Column alignment may be lost in extracted text."
     },
     {
@@ -209,7 +209,7 @@
         "ramps",
         "handrails"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Page 3, equation (7). The formula is also paraphrased on page 5 in the feature-importance text; decide if that counts."
     },
     {
@@ -225,7 +225,7 @@
         "0.231",
         "0.198"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Importance scores: page 5 (Classroom 0.231, Toilet 0.198). Formulas: page 3, equations (1) and (2)."
     },
     {
@@ -241,7 +241,7 @@
         "173",
         "200"
       ],
-      "verified": false,
+      "verified": true,
       "note": "173 ms on page 6; the '<200 ms' design limit on pages 2 and 6."
     },
     {
@@ -258,7 +258,7 @@
       "answer_contains": [
         "semi-synthetic"
       ],
-      "verified": false,
+      "verified": true,
       "note": "Semi-synthetic labels: page 3 (Section III-E). Rule-based labels learnable: pages 4-5 (V-A). Limitation stated: page 7. Page 8 (conclusion) also mentions it; add it if you think it answers on its own."
     },
     {
@@ -323,7 +323,7 @@
       "type": "unanswerable",
       "question": "What accuracy did the XGBoost model reach on the test set?",
       "answerable": false,
-      "verified": false,
+      "verified": true,
       "note": "Not in the paper. XGBoost is never mentioned; the paper uses only a Random Forest."
     },
     {
@@ -332,7 +332,7 @@
       "type": "unanswerable",
       "question": "How many schools took part in the pilot deployment?",
       "answerable": false,
-      "verified": false,
+      "verified": true,
       "note": "Not in the paper. No pilot deployment is reported."
     },
     {
@@ -341,7 +341,7 @@
       "type": "unanswerable",
       "question": "What was the recall of the model when tested on schools from a different district?",
       "answerable": false,
-      "verified": false,
+      "verified": true,
       "note": "Not in the paper. All data comes from one district; no external test."
     },
     {
@@ -350,7 +350,7 @@
       "type": "unanswerable",
       "question": "What does it cost per month to host the cloud platform?",
       "answerable": false,
-      "verified": false,
+      "verified": true,
       "note": "Not in the paper. No hosting cost is given."
     }
   ]

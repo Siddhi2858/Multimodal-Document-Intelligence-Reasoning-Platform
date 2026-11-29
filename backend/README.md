@@ -117,9 +117,65 @@ http://localhost:8000/api
 
 ---
 
-## Notes
+## Retrieval & Question Answering Pipeline
 
-- All data is stored in memory. Restarting the server resets any uploaded
-  documents or new history entries to the seed data.
-- The Q&A system uses keyword matching against a pre-written bank of
-  answers. Unknown questions return `{ "found": false }`.
+Folio uses an advanced local-first multimodal RAG (Retrieval-Augmented Generation) pipeline:
+
+1. **Ingestion & Parsing (`ingestion/`)**:
+   - `pdf_parser.py`: Native text extraction via PyMuPDF with Tesseract OCR fallback for scanned pages and embedded figure OCR.
+   - `chunker.py`: 120-word overlapping chunks (20-word overlap) restricted strictly to page boundaries to guarantee page-accurate citations.
+   - **Context-Enriched Chunks (Step 4)**: Automatically prepends the document title, detected section headings, or figure captions into an `index_text` attribute used strictly for embeddings and BM25, while preserving the raw original chunk text in `text` for LLM generation and citations.
+
+2. **Embeddings & Vector Store (`retrieval/`)**:
+   - `embedder.py`: High-performance dense retrieval using `BAAI/bge-base-en-v1.5` (768 dimensions), utilizing BGE query instruction prefixes on questions.
+   - `vector_store.py`: Embedded local Qdrant instance stored at `backend/storage/qdrant`.
+
+3. **Hybrid Search (`retrieval/hybrid.py`)**:
+   - Combines dense semantic retrieval (top 20) with tokenized keyword search via `BM25Okapi` (top 20).
+   - Fuses ranked lists using Reciprocal Rank Fusion (RRF, $k=60$).
+   - Preserves original cosine similarity scores for API responses.
+
+4. **Optional Cross-Encoder Reranker (`retrieval/reranker.py`)**:
+   - `BAAI/bge-reranker-base` cross-encoder for deep sequence scoring.
+   - Defaulted to `off` (`ENABLE_RERANKER=false`) to avoid CPU latency and cross-encoder topic bias on isolated chunk fragments.
+
+5. **Grounded Generation (`rag/answerer.py`)**:
+   - Sends the top 8 context chunks to Gemini (`gemini-3.5-flash-lite`, temperature 0).
+   - Grounded prompt forces the model to cite page numbers (`[page X]`) and return `NOT_FOUND` when the question cannot be answered from the document context.
+
+---
+
+## Environment Variables
+
+| Variable | Default | Purpose |
+| :--- | :---: | :--- |
+| `GEMINI_API_KEY` | *(required)* | Google Gemini API key for question answering |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model name |
+| `ENABLE_BM25` | `true` | Toggle BM25 keyword search fusion in `hybrid_search()` |
+| `ENABLE_ENRICHED_CHUNKS` | `true` | Toggle title + section heading + caption chunk enrichment |
+| `ENABLE_RERANKER` | `false` | Toggle local cross-encoder reranking |
+| `RERANK_CANDIDATES` | `12` | Number of candidates fed to cross-encoder if enabled |
+| `STRICT_PROMPT` | `0` | Set `1` to use the legacy strict prompt |
+
+---
+
+## Running Evaluation & Ingestion
+
+### Windows Checklist
+> [!IMPORTANT]
+> **Single-Process Qdrant Lock**: The embedded Qdrant vector store (`storage/qdrant`) can only be opened by one process at a time. Always **stop the FastAPI dev server (`uvicorn`)** before running evaluation or ingestion scripts.
+
+### How to Re-Ingest a Document
+```powershell
+cd backend
+.\venv\Scripts\python.exe -m ingestion.pipeline storage/uploads/Research_Paper.pdf
+```
+
+### How to Run Evaluation
+```powershell
+# 1. Fast retrieval-only evaluation on the paraphrase test set (free, fast, no Gemini calls):
+.\venv\Scripts\python.exe -m evaluation.run_baseline --questions evaluation/questions_paraphrase.json --skip-ingest
+
+# 2. End-to-end evaluation with LLM answer generation:
+.\venv\Scripts\python.exe -m evaluation.run_baseline --questions evaluation/questions_paper.json --with-answers --delay 4 --skip-ingest
+```

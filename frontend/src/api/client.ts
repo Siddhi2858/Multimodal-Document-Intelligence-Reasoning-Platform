@@ -9,7 +9,7 @@
 
 import type { DocumentRecord } from "../types/document";
 import type { PastQuery } from "./../types/history";
-import type { QuestionResponse } from "../types/qa";
+import type { QuestionResponse, QuestionSource } from "../types/qa";
 import type { DocumentLayoutResponse, PageLayoutData } from "../types/layout";
 
 const API_BASE: string =
@@ -134,12 +134,65 @@ export function triggerLayoutAnalysis(documentId: string): Promise<{ document_id
   );
 }
 
-/** Get image URL for rendered page. */
-export function getPageImageUrl(documentId: string, pageNumber: number): string {
-  return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pages/${pageNumber}/image`;
+/** Get image URL for rendered page with optional zoom. */
+export function getPageImageUrl(documentId: string, pageNumber: number, zoom?: number): string {
+  const query = zoom ? `?zoom=${zoom}` : "";
+  return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pages/${pageNumber}/image${query}`;
+}
+
+export interface RawPageLayout {
+  width: number;
+  height: number;
+  blocks: Array<{ bbox: [number, number, number, number]; text: string }>;
+  figures: Array<{ bbox: [number, number, number, number]; text: string }>;
+}
+
+/** GET /api/documents/{id}/pages/{n}/layout — returns text blocks and figures from parsed json */
+export function getRawPageLayout(documentId: string, pageNumber: number): Promise<RawPageLayout> {
+  return request<RawPageLayout>(`/documents/${encodeURIComponent(documentId)}/pages/${pageNumber}/layout`);
 }
 
 /** Get image URL for annotated layout page. */
 export function getPageAnnotatedImageUrl(documentId: string, pageNumber: number): string {
   return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pages/${pageNumber}/annotated-image`;
 }
+
+export interface DocumentBriefing {
+  tldr: {
+    problem: string;
+    methodology: string;
+    key_findings: string;
+    limitations: string;
+  };
+  metrics: Array<{
+    label: string;
+    value: string;
+    page: number;
+  }>;
+  suggested_questions: string[];
+  mermaid: string;
+  error?: string;
+}
+
+/** GET /api/documents/{id}/briefing */
+export function getDocumentBriefing(documentId: string, refresh = false): Promise<DocumentBriefing> {
+  const query = refresh ? "?refresh=1" : "";
+  return request<DocumentBriefing>(`/documents/${encodeURIComponent(documentId)}/briefing${query}`);
+}
+
+export interface CompareResponse {
+  found: boolean;
+  answer: string;
+  sources: Record<string, QuestionSource[]>;
+}
+
+/** POST /api/compare */
+export function compareDocuments(documentIds: string[], question: string): Promise<CompareResponse> {
+  return request<CompareResponse>("/compare", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ document_ids: documentIds, question }),
+  });
+}
+
+

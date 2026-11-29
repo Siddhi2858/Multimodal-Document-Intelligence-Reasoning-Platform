@@ -7,6 +7,8 @@ export interface QuestionSource {
   text: string;
   score: number;
   top_offset: number;
+  /** Bounding boxes [[x0,y0,x1,y1], ...] in PDF points for highlight overlay. */
+  bboxes: number[][];
 }
 
 /** Response of POST /api/documents/{id}/ask */

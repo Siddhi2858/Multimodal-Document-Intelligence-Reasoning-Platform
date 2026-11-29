@@ -1,0 +1,1484 @@
+{
+  "_readme": [
+    "Paraphrase test set for Research_Paper.pdf evaluation.",
+    "Each answerable question includes 4 variants: original, synonym (_p1), casual (_p2), and vague (_p3).",
+    "Includes base_id and variation fields to calculate consistency across paraphrases.",
+    "To add your own questions: append entries with variation='real' and a unique id (e.g. 'r01').",
+    "Real questions may omit gold_pages; they are excluded from Hit@K and MRR but reported separately.",
+    "Runner groups: original | synonym | casual | vague | real. All are reported in by_variation."
+  ],
+  "documents": {
+    "paper": "storage/uploads/Research_Paper.pdf"
+  },
+  "questions": [
+    {
+      "id": "f01",
+      "document": "paper",
+      "type": "factoid",
+      "question": "Which versions of Python and scikit-learn were used when the model was trained?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "3.10",
+        "1.2"
+      ],
+      "verified": true,
+      "note": "Page 4, Section IV. Also shown in Fig. 3 (image) on page 6.",
+      "base_id": "f01",
+      "variation": "original"
+    },
+    {
+      "id": "f01_p1",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What releases of the Python interpreter and sklearn package were utilized during model fitting?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "3.10",
+        "1.2"
+      ],
+      "verified": true,
+      "note": "Page 4, Section IV. Also shown in Fig. 3 (image) on page 6.",
+      "base_id": "f01",
+      "variation": "synonym"
+    },
+    {
+      "id": "f01_p2",
+      "document": "paper",
+      "type": "factoid",
+      "question": "Can you tell me what version of python and scikit learn they ran to build the model?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "3.10",
+        "1.2"
+      ],
+      "verified": true,
+      "note": "Page 4, Section IV. Also shown in Fig. 3 (image) on page 6.",
+      "base_id": "f01",
+      "variation": "casual"
+    },
+    {
+      "id": "f01_p3",
+      "document": "paper",
+      "type": "factoid",
+      "question": "Which software library editions were employed for creating the core machine learning algorithm?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "3.10",
+        "1.2"
+      ],
+      "verified": true,
+      "note": "Page 4, Section IV. Also shown in Fig. 3 (image) on page 6.",
+      "base_id": "f01",
+      "variation": "vague"
+    },
+    {
+      "id": "f02",
+      "document": "paper",
+      "type": "factoid",
+      "question": "On what platform was the model developed and trained?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "Colab"
+      ],
+      "verified": true,
+      "note": "Page 4, Section IV.",
+      "base_id": "f02",
+      "variation": "original"
+    },
+    {
+      "id": "f02_p1",
+      "document": "paper",
+      "type": "factoid",
+      "question": "Which computing environment and cloud workspace hosted the model implementation and optimization?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "Colab"
+      ],
+      "verified": true,
+      "note": "Page 4, Section IV.",
+      "base_id": "f02",
+      "variation": "synonym"
+    },
+    {
+      "id": "f02_p2",
+      "document": "paper",
+      "type": "factoid",
+      "question": "Where did they actually train and write the code for the model?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "Colab"
+      ],
+      "verified": true,
+      "note": "Page 4, Section IV.",
+      "base_id": "f02",
+      "variation": "casual"
+    },
+    {
+      "id": "f02_p3",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What runtime infrastructure hosted the computational experiments?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "Colab"
+      ],
+      "verified": true,
+      "note": "Page 4, Section IV.",
+      "base_id": "f02",
+      "variation": "vague"
+    },
+    {
+      "id": "f03",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How many rows and columns did the raw data contain before cleaning?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "68"
+      ],
+      "verified": true,
+      "note": "Page 3, Section III-B ('7000 rows and 68 columns'). Fig. 3 on page 6 also shows it, but only as an image.",
+      "base_id": "f03",
+      "variation": "original"
+    },
+    {
+      "id": "f03_p1",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What was the initial dimensional shape (instances and attributes) of the unprocessed dataset?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "68"
+      ],
+      "verified": true,
+      "note": "Page 3, Section III-B ('7000 rows and 68 columns'). Fig. 3 on page 6 also shows it, but only as an image.",
+      "base_id": "f03",
+      "variation": "synonym"
+    },
+    {
+      "id": "f03_p2",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How big was the raw spreadsheet with rows and cols before they cleaned it up?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "68"
+      ],
+      "verified": true,
+      "note": "Page 3, Section III-B ('7000 rows and 68 columns'). Fig. 3 on page 6 also shows it, but only as an image.",
+      "base_id": "f03",
+      "variation": "casual"
+    },
+    {
+      "id": "f03_p3",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What was the total volume of entries and fields in the input records prior to filtering?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "68"
+      ],
+      "verified": true,
+      "note": "Page 3, Section III-B ('7000 rows and 68 columns'). Fig. 3 on page 6 also shows it, but only as an image.",
+      "base_id": "f03",
+      "variation": "vague"
+    },
+    {
+      "id": "f04",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How much of the model's feature importance is attributed to the toilet-related feature?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "0.198"
+      ],
+      "verified": true,
+      "note": "Page 5, feature-importance text. The same value is drawn in Fig. 4 (page 7, image).",
+      "base_id": "f04",
+      "variation": "original"
+    },
+    {
+      "id": "f04_p1",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What relative importance coefficient is allocated to the sanitation facility indicator in the classifier?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "0.198"
+      ],
+      "verified": true,
+      "note": "Page 5, feature-importance text. The same value is drawn in Fig. 4 (page 7, image).",
+      "base_id": "f04",
+      "variation": "synonym"
+    },
+    {
+      "id": "f04_p2",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How much weight does the algorithm give to the restroom availability metric?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "0.198"
+      ],
+      "verified": true,
+      "note": "Page 5, feature-importance text. The same value is drawn in Fig. 4 (page 7, image).",
+      "base_id": "f04",
+      "variation": "casual"
+    },
+    {
+      "id": "f04_p3",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What is the numerical contribution score assigned to hygiene infrastructure?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "0.198"
+      ],
+      "verified": true,
+      "note": "Page 5, feature-importance text. The same value is drawn in Fig. 4 (page 7, image).",
+      "base_id": "f04",
+      "variation": "vague"
+    },
+    {
+      "id": "f05",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How fast was the inference service on average over the repeated test requests?",
+      "gold_pages": [
+        6
+      ],
+      "answer_contains": [
+        "173"
+      ],
+      "verified": true,
+      "note": "Page 6, Section V-F ('173 ms').",
+      "base_id": "f05",
+      "variation": "original"
+    },
+    {
+      "id": "f05_p1",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What was the mean prediction latency recorded across consecutive evaluation calls?",
+      "gold_pages": [
+        6
+      ],
+      "answer_contains": [
+        "173"
+      ],
+      "verified": true,
+      "note": "Page 6, Section V-F ('173 ms').",
+      "base_id": "f05",
+      "variation": "synonym"
+    },
+    {
+      "id": "f05_p2",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How many milliseconds did each prediction take on average when tested?",
+      "gold_pages": [
+        6
+      ],
+      "answer_contains": [
+        "173"
+      ],
+      "verified": true,
+      "note": "Page 6, Section V-F ('173 ms').",
+      "base_id": "f05",
+      "variation": "casual"
+    },
+    {
+      "id": "f05_p3",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What was the typical turnaround duration for scoring queries during benchmark testing?",
+      "gold_pages": [
+        6
+      ],
+      "answer_contains": [
+        "173"
+      ],
+      "verified": true,
+      "note": "Page 6, Section V-F ('173 ms').",
+      "base_id": "f05",
+      "variation": "vague"
+    },
+    {
+      "id": "f06",
+      "document": "paper",
+      "type": "factoid",
+      "question": "Which techniques do the authors plan to use later to explain the model's predictions?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "SHAP",
+        "LIME"
+      ],
+      "verified": true,
+      "note": "Page 7, Limitations and Future Work.",
+      "base_id": "f06",
+      "variation": "original"
+    },
+    {
+      "id": "f06_p1",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What explainability and interpretability frameworks are intended for future integration to interpret classifications?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "SHAP",
+        "LIME"
+      ],
+      "verified": true,
+      "note": "Page 7, Limitations and Future Work.",
+      "base_id": "f06",
+      "variation": "synonym"
+    },
+    {
+      "id": "f06_p2",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How do they plan to make the model decisions understandable in their next version?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "SHAP",
+        "LIME"
+      ],
+      "verified": true,
+      "note": "Page 7, Limitations and Future Work.",
+      "base_id": "f06",
+      "variation": "casual"
+    },
+    {
+      "id": "f06_p3",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What post-hoc interpretability methods will be adopted in subsequent work to clarify algorithmic outputs?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "SHAP",
+        "LIME"
+      ],
+      "verified": true,
+      "note": "Page 7, Limitations and Future Work.",
+      "base_id": "f06",
+      "variation": "vague"
+    },
+    {
+      "id": "f07",
+      "document": "paper",
+      "type": "factoid",
+      "question": "By how much did the automated registrar system in prior work cut data entry time?",
+      "gold_pages": [
+        2
+      ],
+      "answer_contains": [
+        "40%"
+      ],
+      "verified": true,
+      "note": "Page 2, Related Work (Bagacay et al.).",
+      "base_id": "f07",
+      "variation": "original"
+    },
+    {
+      "id": "f07_p1",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What percentage reduction in data-entry time was achieved by the automated registry solution described in prior literature?",
+      "gold_pages": [
+        2
+      ],
+      "answer_contains": [
+        "40%"
+      ],
+      "verified": true,
+      "note": "Page 2, Related Work (Bagacay et al.).",
+      "base_id": "f07",
+      "variation": "synonym"
+    },
+    {
+      "id": "f07_p2",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How much faster did that earlier registrar software make entering records?",
+      "gold_pages": [
+        2
+      ],
+      "answer_contains": [
+        "40%"
+      ],
+      "verified": true,
+      "note": "Page 2, Related Work (Bagacay et al.).",
+      "base_id": "f07",
+      "variation": "casual"
+    },
+    {
+      "id": "f07_p3",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What operational efficiency gain in clerical logging was documented in the referenced prior study?",
+      "gold_pages": [
+        2
+      ],
+      "answer_contains": [
+        "40%"
+      ],
+      "verified": true,
+      "note": "Page 2, Related Work (Bagacay et al.).",
+      "base_id": "f07",
+      "variation": "vague"
+    },
+    {
+      "id": "f08",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What does the name of the system mean in English?",
+      "gold_pages": [
+        1
+      ],
+      "answer_contains": [
+        "Digital Recognition System"
+      ],
+      "verified": true,
+      "note": "Page 1, Introduction. The text layer splits the words as 'Recogni- tion' at a line break.",
+      "base_id": "f08",
+      "variation": "original"
+    },
+    {
+      "id": "f08_p1",
+      "document": "paper",
+      "type": "factoid",
+      "question": "How does the native title of the platform translate into the English language?",
+      "gold_pages": [
+        1
+      ],
+      "answer_contains": [
+        "Digital Recognition System"
+      ],
+      "verified": true,
+      "note": "Page 1, Introduction. The text layer splits the words as 'Recogni- tion' at a line break.",
+      "base_id": "f08",
+      "variation": "synonym"
+    },
+    {
+      "id": "f08_p2",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What does the app's Marathi title actually mean in English?",
+      "gold_pages": [
+        1
+      ],
+      "answer_contains": [
+        "Digital Recognition System"
+      ],
+      "verified": true,
+      "note": "Page 1, Introduction. The text layer splits the words as 'Recogni- tion' at a line break.",
+      "base_id": "f08",
+      "variation": "casual"
+    },
+    {
+      "id": "f08_p3",
+      "document": "paper",
+      "type": "factoid",
+      "question": "What is the English translation of the project's indigenous designation?",
+      "gold_pages": [
+        1
+      ],
+      "answer_contains": [
+        "Digital Recognition System"
+      ],
+      "verified": true,
+      "note": "Page 1, Introduction. The text layer splits the words as 'Recogni- tion' at a line break.",
+      "base_id": "f08",
+      "variation": "vague"
+    },
+    {
+      "id": "t01",
+      "document": "paper",
+      "type": "table",
+      "question": "How many Moderate-quality schools did the model classify correctly on the test set?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "560"
+      ],
+      "verified": true,
+      "note": "Page 5, Table IV (confusion matrix), the Moderate/Moderate cell.",
+      "base_id": "t01",
+      "variation": "original"
+    },
+    {
+      "id": "t01_p1",
+      "document": "paper",
+      "type": "table",
+      "question": "What is the true positive tally for intermediate-standard institutions in the evaluation confusion matrix?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "560"
+      ],
+      "verified": true,
+      "note": "Page 5, Table IV (confusion matrix), the Moderate/Moderate cell.",
+      "base_id": "t01",
+      "variation": "synonym"
+    },
+    {
+      "id": "t01_p2",
+      "document": "paper",
+      "type": "table",
+      "question": "How many times did it get the Moderate schools right on the testing split?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "560"
+      ],
+      "verified": true,
+      "note": "Page 5, Table IV (confusion matrix), the Moderate/Moderate cell.",
+      "base_id": "t01",
+      "variation": "casual"
+    },
+    {
+      "id": "t01_p3",
+      "document": "paper",
+      "type": "table",
+      "question": "How many borderline facilities were accurately identified in the holdout partition?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "560"
+      ],
+      "verified": true,
+      "note": "Page 5, Table IV (confusion matrix), the Moderate/Moderate cell.",
+      "base_id": "t01",
+      "variation": "vague"
+    },
+    {
+      "id": "t02",
+      "document": "paper",
+      "type": "table",
+      "question": "How many test samples belong to the Moderate class?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "602"
+      ],
+      "verified": true,
+      "note": "Page 5, Table III (per-class report), Support column.",
+      "base_id": "t02",
+      "variation": "original"
+    },
+    {
+      "id": "t02_p1",
+      "document": "paper",
+      "type": "table",
+      "question": "What is the total support count for the intermediate category within the evaluation split?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "602"
+      ],
+      "verified": true,
+      "note": "Page 5, Table III (per-class report), Support column.",
+      "base_id": "t02",
+      "variation": "synonym"
+    },
+    {
+      "id": "t02_p2",
+      "document": "paper",
+      "type": "table",
+      "question": "How many total Moderate examples are there in the test data?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "602"
+      ],
+      "verified": true,
+      "note": "Page 5, Table III (per-class report), Support column.",
+      "base_id": "t02",
+      "variation": "casual"
+    },
+    {
+      "id": "t02_p3",
+      "document": "paper",
+      "type": "table",
+      "question": "What is the overall sample representation for the middle rating group in the holdout matrix?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "602"
+      ],
+      "verified": true,
+      "note": "Page 5, Table III (per-class report), Support column.",
+      "base_id": "t02",
+      "variation": "vague"
+    },
+    {
+      "id": "t03",
+      "document": "paper",
+      "type": "table",
+      "question": "How do the weighted F1-scores on the training data and the test data compare?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "0.97",
+        "0.94"
+      ],
+      "verified": true,
+      "note": "Page 5, Table II and the sentence under it.",
+      "base_id": "t03",
+      "variation": "original"
+    },
+    {
+      "id": "t03_p1",
+      "document": "paper",
+      "type": "table",
+      "question": "What are the respective weighted harmonic mean performance figures between the fitting corpus and the held-out test partition?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "0.97",
+        "0.94"
+      ],
+      "verified": true,
+      "note": "Page 5, Table II and the sentence under it.",
+      "base_id": "t03",
+      "variation": "synonym"
+    },
+    {
+      "id": "t03_p2",
+      "document": "paper",
+      "type": "table",
+      "question": "How did the F1 score hold up between training and testing?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "0.97",
+        "0.94"
+      ],
+      "verified": true,
+      "note": "Page 5, Table II and the sentence under it.",
+      "base_id": "t03",
+      "variation": "casual"
+    },
+    {
+      "id": "t03_p3",
+      "document": "paper",
+      "type": "table",
+      "question": "What was the performance gap between fit data and holdout data on the balanced composite metric?",
+      "gold_pages": [
+        5
+      ],
+      "answer_contains": [
+        "0.97",
+        "0.94"
+      ],
+      "verified": true,
+      "note": "Page 5, Table II and the sentence under it.",
+      "base_id": "t03",
+      "variation": "vague"
+    },
+    {
+      "id": "t04",
+      "document": "paper",
+      "type": "table",
+      "question": "Which existing system only partly supports a real-time admin dashboard?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "Digital Approval"
+      ],
+      "verified": true,
+      "note": "Page 7, Table V. Row 'Real-Time Admin Dashboard': Partial sits under 'Digital Approval System [7]'. Column alignment may be lost in extracted text.",
+      "base_id": "t04",
+      "variation": "original"
+    },
+    {
+      "id": "t04_p1",
+      "document": "paper",
+      "type": "table",
+      "question": "Which prior art solution provides merely incomplete functionality for live supervisory monitoring interfaces?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "Digital Approval"
+      ],
+      "verified": true,
+      "note": "Page 7, Table V. Row 'Real-Time Admin Dashboard': Partial sits under 'Digital Approval System [7]'. Column alignment may be lost in extracted text.",
+      "base_id": "t04",
+      "variation": "synonym"
+    },
+    {
+      "id": "t04_p2",
+      "document": "paper",
+      "type": "table",
+      "question": "Which older tool had only partial support for a live admin dashboard?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "Digital Approval"
+      ],
+      "verified": true,
+      "note": "Page 7, Table V. Row 'Real-Time Admin Dashboard': Partial sits under 'Digital Approval System [7]'. Column alignment may be lost in extracted text.",
+      "base_id": "t04",
+      "variation": "casual"
+    },
+    {
+      "id": "t04_p3",
+      "document": "paper",
+      "type": "table",
+      "question": "In the benchmark comparison table, which baseline approach showed incomplete capabilities for operational overview displays?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "Digital Approval"
+      ],
+      "verified": true,
+      "note": "Page 7, Table V. Row 'Real-Time Admin Dashboard': Partial sits under 'Digital Approval System [7]'. Column alignment may be lost in extracted text.",
+      "base_id": "t04",
+      "variation": "vague"
+    },
+    {
+      "id": "t05",
+      "document": "paper",
+      "type": "table",
+      "question": "Which two of the existing systems offer only partial UDISE authentication?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "Web Portal",
+        "Doc Mgmt"
+      ],
+      "verified": true,
+      "note": "Page 7, Table V. Row 'UDISE Authentication': Partial under 'Web Portal' and 'India Doc Mgmt [8]'. Column alignment may be lost in extracted text.",
+      "base_id": "t05",
+      "variation": "original"
+    },
+    {
+      "id": "t05_p1",
+      "document": "paper",
+      "type": "table",
+      "question": "Which pair of comparator platforms demonstrate merely fractional integration with official registry verification?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "Web Portal",
+        "Doc Mgmt"
+      ],
+      "verified": true,
+      "note": "Page 7, Table V. Row 'UDISE Authentication': Partial under 'Web Portal' and 'India Doc Mgmt [8]'. Column alignment may be lost in extracted text.",
+      "base_id": "t05",
+      "variation": "synonym"
+    },
+    {
+      "id": "t05_p2",
+      "document": "paper",
+      "type": "table",
+      "question": "Which two systems from the table only half-support UDISE login?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "Web Portal",
+        "Doc Mgmt"
+      ],
+      "verified": true,
+      "note": "Page 7, Table V. Row 'UDISE Authentication': Partial under 'Web Portal' and 'India Doc Mgmt [8]'. Column alignment may be lost in extracted text.",
+      "base_id": "t05",
+      "variation": "casual"
+    },
+    {
+      "id": "t05_p3",
+      "document": "paper",
+      "type": "table",
+      "question": "Which previously published solutions exhibit incomplete identity verification against national educational records?",
+      "gold_pages": [
+        7
+      ],
+      "answer_contains": [
+        "Web Portal",
+        "Doc Mgmt"
+      ],
+      "verified": true,
+      "note": "Page 7, Table V. Row 'UDISE Authentication': Partial under 'Web Portal' and 'India Doc Mgmt [8]'. Column alignment may be lost in extracted text.",
+      "base_id": "t05",
+      "variation": "vague"
+    },
+    {
+      "id": "e01",
+      "document": "paper",
+      "type": "equation",
+      "question": "How is the safety score calculated from the raw facility columns?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "ramps",
+        "handrails"
+      ],
+      "verified": true,
+      "note": "Page 3, equation (7). The formula is also paraphrased on page 5 in the feature-importance text; decide if that counts.",
+      "base_id": "e01",
+      "variation": "original"
+    },
+    {
+      "id": "e01_p1",
+      "document": "paper",
+      "type": "equation",
+      "question": "What mathematical formulation determines the safety score using the primary structural facility attributes?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "ramps",
+        "handrails"
+      ],
+      "verified": true,
+      "note": "Page 3, equation (7). The formula is also paraphrased on page 5 in the feature-importance text; decide if that counts.",
+      "base_id": "e01",
+      "variation": "synonym"
+    },
+    {
+      "id": "e01_p2",
+      "document": "paper",
+      "type": "equation",
+      "question": "What is the exact formula for figuring out the school safety score?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "ramps",
+        "handrails"
+      ],
+      "verified": true,
+      "note": "Page 3, equation (7). The formula is also paraphrased on page 5 in the feature-importance text; decide if that counts.",
+      "base_id": "e01",
+      "variation": "casual"
+    },
+    {
+      "id": "e01_p3",
+      "document": "paper",
+      "type": "equation",
+      "question": "How is the protective infrastructure index derived from recorded campus accessibility attributes?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "ramps",
+        "handrails"
+      ],
+      "verified": true,
+      "note": "Page 3, equation (7). The formula is also paraphrased on page 5 in the feature-importance text; decide if that counts.",
+      "base_id": "e01",
+      "variation": "vague"
+    },
+    {
+      "id": "m01",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "Which two features matter most to the model, and how is each of them calculated?",
+      "gold_pages": [
+        3,
+        5
+      ],
+      "answer_contains": [
+        "0.231",
+        "0.198"
+      ],
+      "verified": true,
+      "note": "Importance scores: page 5 (Classroom 0.231, Toilet 0.198). Formulas: page 3, equations (1) and (2).",
+      "base_id": "m01",
+      "variation": "original"
+    },
+    {
+      "id": "m01_p1",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "What pair of variables exhibit the highest predictive weights, and what are their mathematical equations?",
+      "gold_pages": [
+        3,
+        5
+      ],
+      "answer_contains": [
+        "0.231",
+        "0.198"
+      ],
+      "verified": true,
+      "note": "Importance scores: page 5 (Classroom 0.231, Toilet 0.198). Formulas: page 3, equations (1) and (2).",
+      "base_id": "m01",
+      "variation": "synonym"
+    },
+    {
+      "id": "m01_p2",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "Which two attributes are the biggest drivers for the algorithm and how do you calculate them?",
+      "gold_pages": [
+        3,
+        5
+      ],
+      "answer_contains": [
+        "0.231",
+        "0.198"
+      ],
+      "verified": true,
+      "note": "Importance scores: page 5 (Classroom 0.231, Toilet 0.198). Formulas: page 3, equations (1) and (2).",
+      "base_id": "m01",
+      "variation": "casual"
+    },
+    {
+      "id": "m01_p3",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "What are the primary ranking drivers in the classification tree, and what formulations produce them?",
+      "gold_pages": [
+        3,
+        5
+      ],
+      "answer_contains": [
+        "0.231",
+        "0.198"
+      ],
+      "verified": true,
+      "note": "Importance scores: page 5 (Classroom 0.231, Toilet 0.198). Formulas: page 3, equations (1) and (2).",
+      "base_id": "m01",
+      "variation": "vague"
+    },
+    {
+      "id": "m02",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "What was the average response time of the prediction endpoint, and what upper limit was it designed to stay under?",
+      "gold_pages": [
+        2,
+        6
+      ],
+      "answer_contains": [
+        "173",
+        "200"
+      ],
+      "verified": true,
+      "note": "173 ms on page 6; the '<200 ms' design limit on pages 2 and 6.",
+      "base_id": "m02",
+      "variation": "original"
+    },
+    {
+      "id": "m02_p1",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "What was the measured mean latency for scoring invocations, and what architectural ceiling was targeted?",
+      "gold_pages": [
+        2,
+        6
+      ],
+      "answer_contains": [
+        "173",
+        "200"
+      ],
+      "verified": true,
+      "note": "173 ms on page 6; the '<200 ms' design limit on pages 2 and 6.",
+      "base_id": "m02",
+      "variation": "synonym"
+    },
+    {
+      "id": "m02_p2",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "How fast was the API responding and what was the cutoff limit they wanted to beat?",
+      "gold_pages": [
+        2,
+        6
+      ],
+      "answer_contains": [
+        "173",
+        "200"
+      ],
+      "verified": true,
+      "note": "173 ms on page 6; the '<200 ms' design limit on pages 2 and 6.",
+      "base_id": "m02",
+      "variation": "casual"
+    },
+    {
+      "id": "m02_p3",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "What was the benchmarked transaction speed versus the service level objective threshold?",
+      "gold_pages": [
+        2,
+        6
+      ],
+      "answer_contains": [
+        "173",
+        "200"
+      ],
+      "verified": true,
+      "note": "173 ms on page 6; the '<200 ms' design limit on pages 2 and 6.",
+      "base_id": "m02",
+      "variation": "vague"
+    },
+    {
+      "id": "m03",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "Why might the reported accuracy overstate how well the system would work in real schools?",
+      "gold_pages": [
+        3,
+        4,
+        5,
+        7
+      ],
+      "answer_contains": [
+        "semi-synthetic"
+      ],
+      "verified": true,
+      "note": "Semi-synthetic labels: page 3 (Section III-E). Rule-based labels learnable: pages 4-5 (V-A). Limitation stated: page 7. Page 8 (conclusion) also mentions it; add it if you think it answers on its own.",
+      "base_id": "m03",
+      "variation": "original"
+    },
+    {
+      "id": "m03_p1",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "What aspects of the heuristic outcome labeling could introduce optimistic bias into the documented performance metrics?",
+      "gold_pages": [
+        3,
+        4,
+        5,
+        7
+      ],
+      "answer_contains": [
+        "semi-synthetic"
+      ],
+      "verified": true,
+      "note": "Semi-synthetic labels: page 3 (Section III-E). Rule-based labels learnable: pages 4-5 (V-A). Limitation stated: page 7. Page 8 (conclusion) also mentions it; add it if you think it answers on its own.",
+      "base_id": "m03",
+      "variation": "synonym"
+    },
+    {
+      "id": "m03_p2",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "Why might the real-world performance be worse than the high accuracy claimed in the paper?",
+      "gold_pages": [
+        3,
+        4,
+        5,
+        7
+      ],
+      "answer_contains": [
+        "semi-synthetic"
+      ],
+      "verified": true,
+      "note": "Semi-synthetic labels: page 3 (Section III-E). Rule-based labels learnable: pages 4-5 (V-A). Limitation stated: page 7. Page 8 (conclusion) also mentions it; add it if you think it answers on its own.",
+      "base_id": "m03",
+      "variation": "casual"
+    },
+    {
+      "id": "m03_p3",
+      "document": "paper",
+      "type": "multi-page",
+      "question": "What methodological constraints in target generation might lead to artificially inflated operational reliability?",
+      "gold_pages": [
+        3,
+        4,
+        5,
+        7
+      ],
+      "answer_contains": [
+        "semi-synthetic"
+      ],
+      "verified": true,
+      "note": "Semi-synthetic labels: page 3 (Section III-E). Rule-based labels learnable: pages 4-5 (V-A). Limitation stated: page 7. Page 8 (conclusion) also mentions it; add it if you think it answers on its own.",
+      "base_id": "m03",
+      "variation": "vague"
+    },
+    {
+      "id": "g01",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "Besides the web application and the mobile app, what third client does the architecture diagram show?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "Public Portal"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 1 on page 3 shows 'Public Portal (Web Browser)'. The words 'Public Portal' are not in the text layer.",
+      "base_id": "g01",
+      "variation": "original"
+    },
+    {
+      "id": "g01_p1",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "In addition to the browser client and handheld application, what remaining user interface is illustrated in the system topology?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "Public Portal"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 1 on page 3 shows 'Public Portal (Web Browser)'. The words 'Public Portal' are not in the text layer.",
+      "base_id": "g01",
+      "variation": "synonym"
+    },
+    {
+      "id": "g01_p2",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What is that third frontend shown in the architecture picture next to the web and phone apps?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "Public Portal"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 1 on page 3 shows 'Public Portal (Web Browser)'. The words 'Public Portal' are not in the text layer.",
+      "base_id": "g01",
+      "variation": "casual"
+    },
+    {
+      "id": "g01_p3",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What additional user access channel appears in the system component schematic beyond primary web and mobile interfaces?",
+      "gold_pages": [
+        3
+      ],
+      "answer_contains": [
+        "Public Portal"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 1 on page 3 shows 'Public Portal (Web Browser)'. The words 'Public Portal' are not in the text layer.",
+      "base_id": "g01",
+      "variation": "vague"
+    },
+    {
+      "id": "g02",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "Where do schools rated Moderate go in the application workflow?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "Standard Queue"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 2 on page 4, 'Moderate -> Standard Queue'. The text mentions only Poor and Good.",
+      "base_id": "g02",
+      "variation": "original"
+    },
+    {
+      "id": "g02_p1",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "Into which processing pipeline are candidates designated as intermediate directed according to the procedural schematic?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "Standard Queue"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 2 on page 4, 'Moderate -> Standard Queue'. The text mentions only Poor and Good.",
+      "base_id": "g02",
+      "variation": "synonym"
+    },
+    {
+      "id": "g02_p2",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What queue does an application end up in if its rating comes back Moderate?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "Standard Queue"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 2 on page 4, 'Moderate -> Standard Queue'. The text mentions only Poor and Good.",
+      "base_id": "g02",
+      "variation": "casual"
+    },
+    {
+      "id": "g02_p3",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What routing designation is assigned to cases that receive an average triage score in the procedural chart?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "Standard Queue"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 2 on page 4, 'Moderate -> Standard Queue'. The text mentions only Poor and Good.",
+      "base_id": "g02",
+      "variation": "vague"
+    },
+    {
+      "id": "g03",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What happens to a school whose application the administrator rejects?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "resubmission"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 2 on page 4, 'Rejection: school notified with reasons for resubmission'.",
+      "base_id": "g03",
+      "variation": "original"
+    },
+    {
+      "id": "g03_p1",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What corrective sequence is initiated when an authority declines an institution's submission according to the flowchart?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "resubmission"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 2 on page 4, 'Rejection: school notified with reasons for resubmission'.",
+      "base_id": "g03",
+      "variation": "synonym"
+    },
+    {
+      "id": "g03_p2",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "If an admin turns down a school's application, what happens next according to the diagram?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "resubmission"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 2 on page 4, 'Rejection: school notified with reasons for resubmission'.",
+      "base_id": "g03",
+      "variation": "casual"
+    },
+    {
+      "id": "g03_p3",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What disposition follows a negative review decision in the illustrated submission lifecycle?",
+      "gold_pages": [
+        4
+      ],
+      "answer_contains": [
+        "resubmission"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 2 on page 4, 'Rejection: school notified with reasons for resubmission'.",
+      "base_id": "g03",
+      "variation": "vague"
+    },
+    {
+      "id": "g04",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "Which district does the training data come from, according to the pipeline diagram?",
+      "gold_pages": [
+        6
+      ],
+      "answer_contains": [
+        "2725"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 3 on page 6 ('District 2725', file 2725_fac.csv).",
+      "base_id": "g04",
+      "variation": "original"
+    },
+    {
+      "id": "g04_p1",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What administrative jurisdiction identifier is visible in the data processing diagram for the training corpus?",
+      "gold_pages": [
+        6
+      ],
+      "answer_contains": [
+        "2725"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 3 on page 6 ('District 2725', file 2725_fac.csv).",
+      "base_id": "g04",
+      "variation": "synonym"
+    },
+    {
+      "id": "g04_p2",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What district number is written on the file in that data pipeline drawing?",
+      "gold_pages": [
+        6
+      ],
+      "answer_contains": [
+        "2725"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 3 on page 6 ('District 2725', file 2725_fac.csv).",
+      "base_id": "g04",
+      "variation": "casual"
+    },
+    {
+      "id": "g04_p3",
+      "document": "paper",
+      "type": "figure-only",
+      "question": "What regional code is assigned to the source records depicted in the data preparation flowchart?",
+      "gold_pages": [
+        6
+      ],
+      "answer_contains": [
+        "2725"
+      ],
+      "verified": false,
+      "note": "Figure only: Fig. 3 on page 6 ('District 2725', file 2725_fac.csv).",
+      "base_id": "g04",
+      "variation": "vague"
+    },
+    {
+      "id": "u01",
+      "document": "paper",
+      "type": "unanswerable",
+      "question": "What accuracy did the XGBoost model reach on the test set?",
+      "answerable": false,
+      "verified": true,
+      "note": "Not in the paper. XGBoost is never mentioned; the paper uses only a Random Forest.",
+      "base_id": "u01",
+      "variation": "original"
+    },
+    {
+      "id": "u02",
+      "document": "paper",
+      "type": "unanswerable",
+      "question": "How many schools took part in the pilot deployment?",
+      "answerable": false,
+      "verified": true,
+      "note": "Not in the paper. No pilot deployment is reported.",
+      "base_id": "u02",
+      "variation": "original"
+    },
+    {
+      "id": "u03",
+      "document": "paper",
+      "type": "unanswerable",
+      "question": "What was the recall of the model when tested on schools from a different district?",
+      "answerable": false,
+      "verified": true,
+      "note": "Not in the paper. All data comes from one district; no external test.",
+      "base_id": "u03",
+      "variation": "original"
+    },
+    {
+      "id": "u04",
+      "document": "paper",
+      "type": "unanswerable",
+      "question": "What does it cost per month to host the cloud platform?",
+      "answerable": false,
+      "verified": true,
+      "note": "Not in the paper. No hosting cost is given.",
+      "base_id": "u04",
+      "variation": "original"
+    },
+    {
+      "id": "u05",
+      "base_id": "u05",
+      "variation": "original",
+      "document": "paper",
+      "type": "unanswerable",
+      "question": "What hyperparameter tuning method was used to optimize the number of estimators in the Random Forest?",
+      "answerable": false,
+      "verified": true,
+      "note": "Not in the paper. Estimators was fixed at 100 without automated hyperparameter tuning search reported."
+    },
+    {
+      "id": "u06",
+      "base_id": "u06",
+      "variation": "original",
+      "document": "paper",
+      "type": "unanswerable",
+      "question": "How much did latency increase when 50 concurrent school officers submitted applications simultaneously?",
+      "answerable": false,
+      "verified": true,
+      "note": "Not in the paper. Latency test was sequential benchmark requests; no concurrent load test reported."
+    },
+    {
+      "id": "u07",
+      "base_id": "u07",
+      "variation": "original",
+      "document": "paper",
+      "type": "unanswerable",
+      "question": "What percentage of schools that appealed their initial rejection were subsequently approved after inspection?",
+      "answerable": false,
+      "verified": true,
+      "note": "Not in the paper. Rejection notification is shown in Fig 2, but appeal statistics are not provided."
+    }
+  ]
+}

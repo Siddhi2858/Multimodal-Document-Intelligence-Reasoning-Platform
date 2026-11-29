@@ -19,6 +19,8 @@ from data.catalogue import find_document
 from data.history import add_to_history
 from rag.answerer import answer_question
 from retrieval.embedder import embed_query
+from retrieval.hybrid import hybrid_search
+from retrieval.reranker import rerank
 from retrieval.vector_store import count_chunks, search
 
 logger = logging.getLogger(__name__)
@@ -87,12 +89,13 @@ def ask_question(document_id: str, body: AskRequest):
         raise HTTPException(status_code=500, detail=f"Failed to generate question embedding: {exc}")
     t_embed_ms = (time.perf_counter() - t0_embed) * 1000
 
-    # 2. Qdrant retrieval
+    # 2. Hybrid retrieval (Dense BGE + BM25 RRF) + Cross-Encoder Reranking
     t0_retrieval = time.perf_counter()
     try:
-        chunks = search(query_vec, document_id=document_id, top_k=TOP_K)
+        fused = hybrid_search(question_text, document_id=document_id, top_k=20, query_vector=query_vec)
+        chunks = rerank(question_text, fused, top_k=TOP_K)
     except Exception as exc:
-        logger.error("Qdrant retrieval failed for doc '%s': %s", document_id, exc)
+        logger.error("Hybrid retrieval/reranking failed for doc '%s': %s", document_id, exc)
         raise HTTPException(status_code=500, detail=f"Document search failed: {exc}")
     t_retrieval_ms = (time.perf_counter() - t0_retrieval) * 1000
 
@@ -127,6 +130,7 @@ def ask_question(document_id: str, body: AskRequest):
                 text=" ".join(c["text"].split()),
                 score=c["score"],
                 top_offset=0,  # exact on-page position comes with layout analysis (Phase 5)
+                bboxes=c.get("bboxes", []),
             )
             for c in result["sources"]
         ],

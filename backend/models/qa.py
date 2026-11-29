@@ -20,6 +20,7 @@ class QuestionSource(BaseModel):
     text: str = ""        # the full passage
     score: float
     top_offset: int
+    bboxes: list[list[float]] = []
 
 
 class QuestionResponse(BaseModel):

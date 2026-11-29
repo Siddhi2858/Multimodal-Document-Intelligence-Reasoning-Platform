@@ -1,12 +1,18 @@
-import { useMemo, useState, useEffect, type FormEvent } from "react";
+import { useMemo, useState, useEffect, useCallback, type FormEvent } from "react";
 import {
   askQuestion,
   ApiError,
   getDocumentLayout,
-  getPageAnnotatedImageUrl,
+  getPageImageUrl,
+  getRawPageLayout,
+  type RawPageLayout,
+  getDocumentBriefing,
+  type DocumentBriefing,
 } from "../api/client";
 import Button from "../components/ui/Button";
 import SmallCaps from "../components/ui/SmallCaps";
+import { MermaidRenderer } from "../components/ui/MermaidRenderer";
+import { FullScreenPageModal } from "../components/ui/FullScreenPageModal";
 import type { QuestionResponse, QuestionSource } from "../types/qa";
 import type { DocumentLayoutResponse, PageLayoutData } from "../types/layout";
 
@@ -53,7 +59,7 @@ export function WorkspacePage({
   pageCount,
   initialQuestion = "",
 }: WorkspacePageProps) {
-  const [workspaceTab, setWorkspaceTab] = useState<"chat" | "overview">("chat");
+  const [workspaceTab, setWorkspaceTab] = useState<"chat" | "overview" | "briefing">("chat");
   const [qaList, setQaList] = useState<QaItem[]>([]);
   const [queryInput, setQueryInput] = useState(initialQuestion);
   const [appliedInitial, setAppliedInitial] = useState(initialQuestion);
@@ -62,7 +68,31 @@ export function WorkspacePage({
   const [activeChunkId, setActiveChunkId] = useState<string | null>(null);
   const [expandedChunks, setExpandedChunks] = useState<Set<string>>(new Set());
   const [layoutData, setLayoutData] = useState<DocumentLayoutResponse | null>(null);
-  const [rightPanelTab, setRightPanelTab] = useState<"passages" | "layout">("passages");
+  const [rightPanelTab, setRightPanelTab] = useState<"passages" | "layout" | "image">("passages");
+  const [pageDims, setPageDims] = useState<{ width: number; height: number }>({ width: 612, height: 792 });
+  const [briefingData, setBriefingData] = useState<DocumentBriefing | null>(null);
+  const [isBriefingLoading, setIsBriefingLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [rawLayout, setRawLayout] = useState<RawPageLayout | null>(null);
+  const [showBlocks, setShowBlocks] = useState(true);
+  const [showFigures, setShowFigures] = useState(true);
+  const [showCitations, setShowCitations] = useState(true);
+  const [hoveredBlockText, setHoveredBlockText] = useState<string | null>(null);
+
+  // Fetch raw layout for activeFolio
+  useEffect(() => {
+    let isMounted = true;
+    getRawPageLayout(documentId, activeFolio)
+      .then((data) => {
+        if (isMounted) setRawLayout(data);
+      })
+      .catch(() => {
+        if (isMounted) setRawLayout(null);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [documentId, activeFolio]);
 
   useEffect(() => {
     let isMounted = true;
@@ -76,6 +106,20 @@ export function WorkspacePage({
     return () => {
       isMounted = false;
     };
+  }, [documentId]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const base = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000/api";
+    fetch(`${base}/documents/${encodeURIComponent(documentId)}/pages`)
+      .then((r) => r.json())
+      .then((pages: Array<{ page_number: number; width?: number; height?: number }>) => {
+        if (!isMounted) return;
+        const first = pages.find((p) => p.width && p.height);
+        if (first?.width && first?.height) setPageDims({ width: first.width, height: first.height });
+      })
+      .catch(() => {});
+    return () => { isMounted = false; };
   }, [documentId]);
 
   const pageLayoutMap = useMemo(() => {
@@ -137,10 +181,11 @@ export function WorkspacePage({
     return passages;
   }, [qaList, activeFolio]);
 
-  const showSource = (source: QuestionSource) => {
+  const showSource = useCallback((source: QuestionSource) => {
     setActiveFolio(source.page_number);
     setActiveChunkId(source.chunk_id);
-  };
+    setRightPanelTab("image");
+  }, []);
 
   // Clicking a passage in the answer shows or hides its full text.
   const toggleSource = (source: QuestionSource) => {
@@ -225,6 +270,25 @@ export function WorkspacePage({
             }`}
           >
             Document Overview
+          </button>
+          <button
+            onClick={() => {
+              setWorkspaceTab("briefing");
+              if (!briefingData && !isBriefingLoading) {
+                setIsBriefingLoading(true);
+                getDocumentBriefing(documentId)
+                  .then((res) => setBriefingData(res))
+                  .catch((err) => console.error(err))
+                  .finally(() => setIsBriefingLoading(false));
+              }
+            }}
+            className={`px-3 py-1 text-xs font-medium rounded transition-colors cursor-pointer ${
+              workspaceTab === "briefing"
+                ? "bg-brass font-semibold text-night"
+                : "text-muted hover:text-parchment"
+            }`}
+          >
+            Executive Briefing
           </button>
         </div>
       </header>
@@ -458,6 +522,17 @@ export function WorkspacePage({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setRightPanelTab("image")}
+                  className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                    rightPanelTab === "image"
+                      ? "bg-brass text-night font-bold"
+                      : "text-muted hover:text-parchment"
+                  }`}
+                >
+                  Page Image
+                </button>
+                <button
+                  type="button"
                   onClick={() => setRightPanelTab("layout")}
                   className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
                     rightPanelTab === "layout"
@@ -470,68 +545,225 @@ export function WorkspacePage({
               </div>
             </div>
 
-            {rightPanelTab === "layout" ? (
+            {rightPanelTab === "image" ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] text-muted">
+                    Page {activeFolio} · {pageDims.width.toFixed(0)} × {pageDims.height.toFixed(0)} pt
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    className="flex items-center gap-1 rounded border border-rule bg-night px-2 py-0.5 text-[10px] text-brass hover:border-brass cursor-pointer"
+                    title="Open Fullscreen View"
+                  >
+                    <span>⛶ Expand</span>
+                  </button>
+                </div>
+
+                <div
+                  className="relative overflow-hidden rounded border border-rule bg-night shadow-inner cursor-pointer group"
+                  onClick={() => setIsModalOpen(true)}
+                >
+                  <img
+                    key={`${documentId}-${activeFolio}`}
+                    src={getPageImageUrl(documentId, activeFolio)}
+                    alt={`Page ${activeFolio}`}
+                    className="w-full object-contain"
+                    loading="lazy"
+                  />
+                  {/* Highlight boxes for all sources on active page */}
+                  {passagesForActivePage.map((s) => {
+                    const isSelected = s.chunk_id === activeChunkId;
+                    return (s.bboxes || []).map((bbox, bIdx) => {
+                      const [x0, y0, x1, y1] = bbox;
+                      const left = (x0 / pageDims.width) * 100;
+                      const top = (y0 / pageDims.height) * 100;
+                      const width = ((x1 - x0) / pageDims.width) * 100;
+                      const height = ((y1 - y0) / pageDims.height) * 100;
+                      return (
+                        <div
+                          key={`${s.chunk_id}-${bIdx}`}
+                          className={`absolute pointer-events-none ${
+                            isSelected ? "animate-pulse" : ""
+                          }`}
+                          style={{
+                            left: `${left}%`,
+                            top: `${top}%`,
+                            width: `${width}%`,
+                            height: `${height}%`,
+                            border: isSelected ? "2.5px solid #c8a84b" : "1px solid rgba(200,168,75,0.45)",
+                            backgroundColor: isSelected ? "rgba(200,168,75,0.22)" : "rgba(200,168,75,0.06)",
+                            borderRadius: "2px",
+                          }}
+                        />
+                      );
+                    });
+                  })}
+                </div>
+                {passagesForActivePage.length === 0 ? (
+                  <p className="text-center text-xs text-muted">
+                    No passages cited on this page yet.
+                  </p>
+                ) : (
+                  <p className="text-center text-xs text-muted">
+                    Showing {passagesForActivePage.length} cited source{passagesForActivePage.length === 1 ? "" : "s"}. Click image to expand.
+                  </p>
+                )}
+              </div>
+            ) : rightPanelTab === "layout" ? (
               <div className="space-y-3">
-                {(() => {
-                  const pl = pageLayoutMap.get(activeFolio);
-                  if (pl?.has_annotated_image) {
+                {/* Legend & Toggles */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-rule bg-night p-2 text-[10px]">
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showBlocks}
+                        onChange={(e) => setShowBlocks(e.target.checked)}
+                        className="accent-blue-500 rounded h-3 w-3"
+                      />
+                      <span className="text-blue-400 font-semibold">Text</span>
+                    </label>
+                    <label className="flex items-center gap-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showFigures}
+                        onChange={(e) => setShowFigures(e.target.checked)}
+                        className="accent-orange-500 rounded h-3 w-3"
+                      />
+                      <span className="text-orange-400 font-semibold">Figures</span>
+                    </label>
+                    <label className="flex items-center gap-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showCitations}
+                        onChange={(e) => setShowCitations(e.target.checked)}
+                        className="accent-brass rounded h-3 w-3"
+                      />
+                      <span className="text-brass font-semibold">Citations</span>
+                    </label>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    className="rounded border border-rule px-1.5 py-0.5 text-brass hover:border-brass cursor-pointer"
+                  >
+                    ⛶ Expand
+                  </button>
+                </div>
+
+                {/* Annotated interactive overlay */}
+                <div
+                  className="relative overflow-hidden rounded border border-rule bg-night shadow-inner cursor-pointer"
+                  onClick={() => setIsModalOpen(true)}
+                >
+                  <img
+                    key={`layout-${documentId}-${activeFolio}`}
+                    src={getPageImageUrl(documentId, activeFolio)}
+                    alt={`Layout Page ${activeFolio}`}
+                    className="w-full object-contain pointer-events-none"
+                    loading="lazy"
+                  />
+
+                  {/* Text blocks */}
+                  {showBlocks && rawLayout?.blocks?.map((b, idx) => {
+                    const [x0, y0, x1, y1] = b.bbox;
+                    const left = (x0 / pageDims.width) * 100;
+                    const top = (y0 / pageDims.height) * 100;
+                    const width = ((x1 - x0) / pageDims.width) * 100;
+                    const height = ((y1 - y0) / pageDims.height) * 100;
                     return (
-                      <div className="space-y-3">
-                        <div className="overflow-hidden rounded border border-rule bg-night shadow-inner">
-                          <img
-                            src={getPageAnnotatedImageUrl(documentId, activeFolio)}
-                            alt={`Annotated Layout for Page ${activeFolio}`}
-                            className="w-full object-contain max-h-[440px] mx-auto"
-                            loading="lazy"
-                          />
-                        </div>
-                        <div className="rounded border border-rule bg-night/80 p-2.5 text-[11px] space-y-1.5 font-sans">
-                          <div className="flex justify-between items-center text-muted">
-                            <span>Detected Regions:</span>
-                            <span className="font-mono font-bold text-parchment">{pl.region_count}</span>
-                          </div>
-                          {pl.area_shares && (
-                            <div className="flex justify-between items-center text-muted">
-                              <span>Page Coverage:</span>
-                              <span className="font-mono font-bold text-parchment">
-                                {(pl.area_shares.page_coverage * 100).toFixed(1)}%
-                              </span>
-                            </div>
-                          )}
-                          <div className="flex justify-between items-center text-muted">
-                            <span>Classification Confidence:</span>
-                            <span className="font-mono font-bold text-brass">
-                              {(pl.confidence * 100).toFixed(0)}%
-                            </span>
-                          </div>
-                          {pl.regions && pl.regions.length > 0 && (
-                            <div className="pt-2 border-t border-rule/50">
-                              <span className="text-[10px] uppercase tracking-wider font-semibold text-muted block mb-1">
-                                Layout Element Types:
-                              </span>
-                              <div className="flex flex-wrap gap-1">
-                                {Array.from(new Set(pl.regions.map((r) => r.label))).map((lbl) => (
-                                  <span
-                                    key={lbl}
-                                    className="rounded bg-surface px-1.5 py-0.5 font-mono text-[9px] text-muted border border-rule/60"
-                                  >
-                                    {lbl}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                      <div
+                        key={`b-${idx}`}
+                        onMouseEnter={(e) => {
+                          e.stopPropagation();
+                          setHoveredBlockText(b.text);
+                        }}
+                        onMouseLeave={() => setHoveredBlockText(null)}
+                        className="absolute border border-blue-400/60 bg-blue-500/10 hover:bg-blue-500/25 pointer-events-auto"
+                        style={{
+                          left: `${left}%`,
+                          top: `${top}%`,
+                          width: `${width}%`,
+                          height: `${height}%`,
+                        }}
+                      />
                     );
-                  }
-                  return (
-                    <div className="rounded border border-rule bg-night p-4 text-center text-xs text-muted space-y-1">
-                      <p className="font-medium text-parchment">No annotated image available</p>
-                      <p className="text-[11px]">Run layout detection during ingestion to inspect bounding boxes and region labels.</p>
-                    </div>
-                  );
-                })()}
+                  })}
+
+                  {/* Figures */}
+                  {showFigures && rawLayout?.figures?.map((f, idx) => {
+                    const [x0, y0, x1, y1] = f.bbox;
+                    const left = (x0 / pageDims.width) * 100;
+                    const top = (y0 / pageDims.height) * 100;
+                    const width = ((x1 - x0) / pageDims.width) * 100;
+                    const height = ((y1 - y0) / pageDims.height) * 100;
+                    return (
+                      <div
+                        key={`f-${idx}`}
+                        onMouseEnter={(e) => {
+                          e.stopPropagation();
+                          setHoveredBlockText(f.text || "Figure");
+                        }}
+                        onMouseLeave={() => setHoveredBlockText(null)}
+                        className="absolute border-2 border-orange-500/80 bg-orange-500/15 hover:bg-orange-500/30 pointer-events-auto"
+                        style={{
+                          left: `${left}%`,
+                          top: `${top}%`,
+                          width: `${width}%`,
+                          height: `${height}%`,
+                        }}
+                      />
+                    );
+                  })}
+
+                  {/* Cited Passages on layout tab */}
+                  {showCitations && passagesForActivePage.map((s) => {
+                    const isSelected = s.chunk_id === activeChunkId;
+                    return (s.bboxes || []).map((bbox, bIdx) => {
+                      const [x0, y0, x1, y1] = bbox;
+                      const left = (x0 / pageDims.width) * 100;
+                      const top = (y0 / pageDims.height) * 100;
+                      const width = ((x1 - x0) / pageDims.width) * 100;
+                      const height = ((y1 - y0) / pageDims.height) * 100;
+                      return (
+                        <div
+                          key={`cit-${s.chunk_id}-${bIdx}`}
+                          className={`absolute pointer-events-none ${
+                            isSelected ? "animate-pulse" : ""
+                          }`}
+                          style={{
+                            left: `${left}%`,
+                            top: `${top}%`,
+                            width: `${width}%`,
+                            height: `${height}%`,
+                            border: isSelected ? "2.5px solid #c8a84b" : "1px solid rgba(200,168,75,0.4)",
+                            backgroundColor: isSelected ? "rgba(200,168,75,0.2)" : "rgba(200,168,75,0.06)",
+                            borderRadius: "2px",
+                          }}
+                        />
+                      );
+                    });
+                  })}
+                </div>
+
+                {hoveredBlockText && (
+                  <div className="rounded border border-rule bg-night p-2 text-[11px] text-parchment line-clamp-3">
+                    {hoveredBlockText}
+                  </div>
+                )}
+
+                <div className="rounded border border-rule bg-night/80 p-2.5 text-[11px] space-y-1 font-sans">
+                  <div className="flex justify-between items-center text-muted">
+                    <span>Detected Text Blocks:</span>
+                    <span className="font-mono font-bold text-parchment">{rawLayout?.blocks?.length ?? 0}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-muted">
+                    <span>Detected Figures:</span>
+                    <span className="font-mono font-bold text-parchment">{rawLayout?.figures?.length ?? 0}</span>
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -565,7 +797,7 @@ export function WorkspacePage({
             )}
           </aside>
         </div>
-      ) : (
+      ) : workspaceTab === "overview" ? (
         <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6 sm:px-8">
           <div className="mx-auto max-w-6xl space-y-6">
             <header className="space-y-3 border-b border-rule pb-4">
@@ -730,7 +962,147 @@ export function WorkspacePage({
             </div>
           </div>
         </div>
+      ) : (
+        <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6 sm:px-8">
+          <div className="mx-auto max-w-5xl space-y-6">
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-rule pb-4">
+              <div>
+                <h2 className="font-serif text-2xl font-medium text-parchment sm:text-3xl">
+                  Executive Briefing: {documentTitle}
+                </h2>
+                <p className="text-xs text-muted mt-1">
+                  Synthesized executive summary, key findings, quantitative metrics, and concept flow.
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                disabled={isBriefingLoading}
+                onClick={() => {
+                  setIsBriefingLoading(true);
+                  getDocumentBriefing(documentId, true)
+                    .then((res) => setBriefingData(res))
+                    .catch((err) => console.error(err))
+                    .finally(() => setIsBriefingLoading(false));
+                }}
+              >
+                {isBriefingLoading ? "Refreshing…" : "Refresh Briefing ↺"}
+              </Button>
+            </header>
+
+            {isBriefingLoading ? (
+              <div className="space-y-3 py-12 text-center">
+                <p className="font-sans text-sm italic text-brass">
+                  Generating executive briefing with Gemini…
+                </p>
+                <div className="mx-auto h-1 max-w-md overflow-hidden rounded bg-night border border-rule">
+                  <div className="animate-brass-sweep h-full w-1/3 bg-brass" />
+                </div>
+              </div>
+            ) : briefingData ? (
+              <div className="space-y-6">
+                <section className="space-y-3">
+                  <SmallCaps>Core Summary &amp; Highlights</SmallCaps>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded border border-rule bg-surface p-4 space-y-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-brass font-mono">Problem Statement</span>
+                      <p className="text-sm text-parchment/90 leading-relaxed">{briefingData.tldr.problem}</p>
+                    </div>
+                    <div className="rounded border border-rule bg-surface p-4 space-y-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-brass font-mono">Methodology</span>
+                      <p className="text-sm text-parchment/90 leading-relaxed">{briefingData.tldr.methodology}</p>
+                    </div>
+                    <div className="rounded border border-rule bg-surface p-4 space-y-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400 font-mono">Key Findings</span>
+                      <p className="text-sm text-parchment/90 leading-relaxed">{briefingData.tldr.key_findings}</p>
+                    </div>
+                    <div className="rounded border border-rule bg-surface p-4 space-y-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-amber-400 font-mono">Limitations &amp; Future Work</span>
+                      <p className="text-sm text-parchment/90 leading-relaxed">{briefingData.tldr.limitations || "None explicitly stated."}</p>
+                    </div>
+                  </div>
+                </section>
+
+                {briefingData.metrics && briefingData.metrics.length > 0 && (
+                  <section className="space-y-3">
+                    <SmallCaps>Key Quantitative Metrics</SmallCaps>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                      {briefingData.metrics.map((m, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            selectPage(m.page);
+                            setWorkspaceTab("chat");
+                          }}
+                          className="rounded border border-rule bg-surface p-3 text-left transition hover:border-brass/70 hover:bg-raised/70 cursor-pointer"
+                        >
+                          <span className="block text-[11px] text-muted truncate">{m.label}</span>
+                          <span className="block font-mono text-lg font-bold text-parchment mt-0.5">{m.value}</span>
+                          <span className="block text-[10px] text-brass mt-1">Page {m.page} →</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {briefingData.mermaid && (
+                  <section className="space-y-3 rounded-lg border border-rule bg-surface p-4">
+                    <SmallCaps>Document Workflow / Architecture Diagram</SmallCaps>
+                    <div className="rounded border border-rule bg-night overflow-hidden">
+                      <MermaidRenderer chart={briefingData.mermaid} />
+                    </div>
+                  </section>
+                )}
+
+                {briefingData.suggested_questions && briefingData.suggested_questions.length > 0 && (
+                  <section className="space-y-3">
+                    <SmallCaps>Suggested Inquiries</SmallCaps>
+                    <div className="flex flex-wrap gap-2">
+                      {briefingData.suggested_questions.map((q, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setQueryInput(q);
+                            setWorkspaceTab("chat");
+                          }}
+                          className="rounded-full border border-rule bg-surface px-3 py-1.5 text-xs text-parchment transition hover:border-brass hover:text-brass cursor-pointer"
+                        >
+                          {q} ↗
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            ) : (
+              <div className="rounded border border-rule bg-surface p-6 text-center text-sm text-muted">
+                No briefing available. Click "Refresh Briefing" above to generate.
+              </div>
+            )}
+          </div>
+        </div>
       )}
+
+      {/* Fullscreen Page Viewer Modal */}
+      <FullScreenPageModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        documentId={documentId}
+        currentPage={activeFolio}
+        totalPageCount={pageCount}
+        onPageChange={(p) => setActiveFolio(p)}
+        pageDims={pageDims}
+        activeSourceChunkId={activeChunkId}
+        onSelectSource={(s) => showSource(s)}
+        sourcesOnCurrentPage={passagesForActivePage}
+        annotatedMode={rightPanelTab === "layout"}
+        blocks={rawLayout?.blocks ?? []}
+        figures={rawLayout?.figures ?? []}
+        showBlocks={showBlocks}
+        showFigures={showFigures}
+        showCitations={showCitations}
+      />
     </section>
   );
 }

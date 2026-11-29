@@ -26,16 +26,28 @@ logger = logging.getLogger(__name__)
 # Configurable model via environment; default to verified fast and stable flash-lite model
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 MAX_TOKENS = 1000
-MIN_RETRIEVAL_SCORE = 0.16  # Tuned based on all-MiniLM-L6-v2 cosine similarity (unrelated: <0.14, valid: >=0.199)
+MIN_RETRIEVAL_SCORE = 0.0  # Hard gate removed per Part A (guard keeps if not chunks)
 REQUEST_TIMEOUT_MS = 15_000  # 15 seconds in milliseconds
 
-SYSTEM_PROMPT = """You answer questions about a document using ONLY the numbered sources provided.
+_OLD_STRICT_PROMPT = """You answer questions about a document using ONLY the sources provided.
 
 Rules:
 - Use only information that appears in the sources. Do not use outside knowledge.
 - Be concise and direct.
-- After each claim, cite the page it came from like this: [page 4].
+- After each claim, cite the page it came from like this: [page 4]. Cite using the page number as [page N], never the source number.
 - If the sources do not contain the answer, reply with exactly: NOT_FOUND"""
+
+_REVISED_PROMPT = """You answer questions about a document using ONLY the sources provided.
+
+Rules:
+- Use only information supported by the sources. Do not use outside knowledge or extrapolate.
+- If the document does not discuss the specific topic, entity, model, or metric asked about, reply with exactly: NOT_FOUND. Do not substitute related models, entities, or topics.
+- If the asked topic is discussed but only partially answers the question, answer with whatever the sources support and explicitly state what is missing.
+- After each factual claim, cite the page number like this: [page 4]. Always cite using the document page number as [page N], never the source number.
+- Reply with exactly NOT_FOUND if the sources do not contain information directly answering the question."""
+
+STRICT_PROMPT = os.getenv("STRICT_PROMPT", "0").lower() in ("1", "true", "yes")
+SYSTEM_PROMPT = _OLD_STRICT_PROMPT if STRICT_PROMPT else _REVISED_PROMPT
 
 _client: genai.Client | None = None
 
@@ -82,8 +94,8 @@ def answer_question(question: str, chunks: list[dict]) -> dict:
     Returns:
         {"found": bool, "answer": str, "sources": chunks_used}
     """
-    # Nothing retrieved, or everything scored too low: don't spend an LLM call.
-    if not chunks or max(c["score"] for c in chunks) < MIN_RETRIEVAL_SCORE:
+    # Nothing retrieved: don't spend an LLM call.
+    if not chunks:
         return {"found": False, "answer": "", "sources": []}
 
     t0_ctx = time.perf_counter()

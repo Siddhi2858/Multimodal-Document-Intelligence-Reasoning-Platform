@@ -104,3 +104,25 @@ def citation_scores(answer: str, gold_pages: set[int]) -> dict:
 def mean(values: list[float]) -> float | None:
     """Average of a list, or None when the list is empty."""
     return sum(values) / len(values) if values else None
+
+
+def group_consistency(records: list[dict], k: int = 5) -> float | None:
+    """
+    Consistency across paraphrases: fraction of base question groups where ALL
+    variations (original and paraphrases) retrieved at least one gold page in the top k.
+    """
+    groups: dict[str, list[dict]] = {}
+    for r in records:
+        if not r.get("answerable", True):
+            continue
+        base = r.get("base_id", r.get("id"))
+        groups.setdefault(base, []).append(r)
+
+    if not groups:
+        return None
+
+    consistent = 0
+    for base, group in groups.items():
+        if all(r.get(f"hit@{k}", 0.0) == 1.0 for r in group):
+            consistent += 1
+    return consistent / len(groups)
